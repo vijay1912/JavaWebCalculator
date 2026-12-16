@@ -1,3 +1,4 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -94,6 +95,7 @@
     [hidden] { display: none !important; }
 
     .display {
+        display: block;
         width: 100%;
         min-height: 72px;
         padding: 14px 16px;
@@ -506,8 +508,7 @@
             var interest = monthlyInterest * days / 30;
             var total = principal + interest;
             resultBox.innerHTML = "<strong>Interest:</strong> " + formatRupees(interest) +
-                "<br><strong>Total amount:</strong> " + formatRupees(total) +
-                "<br><strong>Period:</strong> " + days + (days === 1 ? " day" : " days");
+                "<br><strong>Total amount:</strong> " + formatRupees(total);
         });
     }());
 </script>
