@@ -363,7 +363,7 @@
                     <span class="feature-number">02</span>
                     <div>
                         <h3>Interest by date</h3>
-                        <p>Enter rupees per ₹1,000 or a percentage, then choose your date range.</p>
+                        <p>Enter rupees per ₹100 or a percentage, then choose your date range.</p>
                     </div>
                 </article>
             </div>
@@ -420,7 +420,7 @@
                             <button class="rate-option" type="button" data-rate-type="rupees" aria-pressed="true">Rupees (₹)</button>
                             <button class="rate-option" type="button" data-rate-type="percent" aria-pressed="false">Percentage (%)</button>
                         </div>
-                        <label for="monthly-rate" id="interest-amount-label">Interest (₹ per ₹1,000)</label>
+                        <label for="monthly-rate" id="interest-amount-label">Interest (₹ per ₹100)</label>
                         <input id="monthly-rate" name="monthlyRate" type="number" min="0" step="0.01"
                                value="20" inputmode="decimal" required>
                     </div>
@@ -585,7 +585,7 @@
                 if (rateType === "percent") {
                     rateLabel.textContent = "Interest (%)";
                 } else {
-                    rateLabel.textContent = "Interest (₹ per ₹1,000)";
+                    rateLabel.textContent = "Interest (₹ per ₹100)";
                 }
             });
         });
@@ -631,7 +631,7 @@
 
             var monthlyInterest = rateType === "percent"
                 ? principal * monthlyRate / 100
-                : principal * monthlyRate / 1000;
+                : principal * monthlyRate / 100;
             var interest = monthlyInterest * days / 30;
             var total = principal + interest;
             resultBox.innerHTML = "<strong>Interest:</strong> " + formatRupees(interest) +
