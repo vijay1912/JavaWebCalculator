@@ -5,25 +5,25 @@
 <title>Calculator</title>
 </head>
 <body>
-<h1 style="text_align=center">Calculator</h1>
+<h1 style="text-align:center">Calculator</h1>
       <form action="firstHomePage" method="get">
 <label>first number:</label>
-<input type="text" name="n1" />
+<input type="number" name="n1" step="1" required />
 <br />
 <label>Second number : </label>
-<input type="text" name="n2" />
+<input type="number" name="n2" step="1" required />
 <br />
  <div>
 <label>
-<input type="radio" name="r1" value="add" />addition
+<input type="radio" name="operation" value="add" required />addition
 <br />
 </label>
 <label>
-<input type="radio" name="r2" value="sub" />subtraction 
+<input type="radio" name="operation" value="sub" />subtraction
 <br />
 </label>
 <label>
-<input type="radio" name="r3" value="prod" />product
+<input type="radio" name="operation" value="mul" />product
 <br />
 </label>
 

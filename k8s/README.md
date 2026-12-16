@@ -1,0 +1,28 @@
+# Kubernetes deployment
+
+Build the WAR, then build and publish the application image to GitHub Container
+Registry:
+
+```sh
+mvn -B package
+docker build -t ghcr.io/vijay1912/javawebcalculator:latest .
+docker push ghcr.io/vijay1912/javawebcalculator:latest
+```
+
+The package must be readable by the Kubernetes cluster. Then apply the resources:
+
+```sh
+kubectl apply -f k8s/
+kubectl rollout status deployment/javawebcalculator
+kubectl get service javawebcalculator
+```
+
+The Service is internal to the cluster (`ClusterIP`). To access it locally, forward
+port 8080:
+
+```sh
+kubectl port-forward service/javawebcalculator 8080:80
+```
+
+Open `http://localhost:8080`. Configure an Ingress separately if the application
+needs a public endpoint.
