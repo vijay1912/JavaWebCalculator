@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calculator</title>
+<title>VIHAN Calculator</title>
 <style>
     :root {
         color-scheme: light;
@@ -238,23 +238,23 @@
 </head>
 <body>
 <header class="site-header">
-    <h1>Calculator</h1>
+    <h1>VIHAN Calculator</h1>
 </header>
 
 <main>
     <p class="intro">Simple arithmetic and date-based interest calculations.</p>
     <div class="mode-tabs" role="tablist" aria-label="Calculator type">
         <button class="mode-tab" id="standard-tab" type="button" role="tab"
-                aria-selected="true" aria-controls="standard-panel">Standard</button>
+                aria-selected="true" aria-controls="standard-panel">Standard Calculator</button>
         <button class="mode-tab" id="interest-tab" type="button" role="tab"
-                aria-selected="false" aria-controls="interest-panel">Interest</button>
+                aria-selected="false" aria-controls="interest-panel">Interest Calculator</button>
     </div>
 
     <section class="panel" id="standard-panel" role="tabpanel" aria-labelledby="standard-tab">
         <output class="display" id="calculator-display" aria-live="polite">0</output>
         <div class="keypad" aria-label="Calculator keypad">
             <button class="key utility" type="button" data-action="clear">AC</button>
-            <button class="key utility" type="button" data-action="delete" aria-label="Delete last digit">DEL</button>
+            <button class="key utility" type="button" data-action="sign" aria-label="Change sign">±</button>
             <button class="key utility" type="button" data-action="percent">%</button>
             <button class="key operator" type="button" data-operator="/" aria-label="Divide">÷</button>
 
@@ -290,15 +290,13 @@
             <div class="field">
                 <span class="field-label" id="interest-type-label" style="display:block;margin-bottom:7px;color:#314f5d;font-size:.9rem;font-weight:600">Interest type</span>
                 <div class="rate-toggle" role="group" aria-labelledby="interest-type-label">
-                    <button class="rate-option" type="button" data-rate-type="rupees" aria-pressed="true">₹ per month</button>
-                    <button class="rate-option" type="button" data-rate-type="percent" aria-pressed="false">% per month</button>
+                    <button class="rate-option" type="button" data-rate-type="rupees" aria-pressed="true">Rupees (₹)</button>
+                    <button class="rate-option" type="button" data-rate-type="percent" aria-pressed="false">Percentage (%)</button>
                 </div>
-                <label for="monthly-rate" id="monthly-rate-label">Monthly interest (₹)</label>
+                <label for="monthly-rate" id="interest-amount-label">Interest (₹)</label>
                 <input id="monthly-rate" name="monthlyRate" type="number" min="0" step="0.01"
                        value="20" inputmode="decimal" required>
             </div>
-
-            <p class="hint" id="rate-hint">Enter the monthly interest amount. It is prorated by the number of days (30-day month).</p>
 
             <div class="field">
                 <label for="from-date">From date</label>
@@ -315,7 +313,7 @@
     </section>
 </main>
 
-<footer>Calculator · Calculate with confidence</footer>
+<footer>VIHAN Calculator · Calculate with confidence</footer>
 
 <script>
     (function () {
@@ -401,10 +399,11 @@
                 pendingOperator = null;
                 replaceCurrent = false;
                 showCurrent();
-            } else if (button.dataset.action === "delete") {
-                if (replaceCurrent || current === "Error") current = "0";
-                else current = current.length > 1 ? current.slice(0, -1) : "0";
-                showCurrent();
+            } else if (button.dataset.action === "sign") {
+                if (current !== "0" && current !== "Error") {
+                    current = current.charAt(0) === "-" ? current.slice(1) : "-" + current;
+                    showCurrent();
+                }
             } else if (button.dataset.action === "decimal") {
                 if (replaceCurrent || current === "Error") {
                     current = "0.";
@@ -434,7 +433,9 @@
                 event.preventDefault();
                 document.querySelector('[data-action="equals"]').click();
             } else if (event.key === "Backspace") {
-                document.querySelector('[data-action="delete"]').click();
+                if (replaceCurrent || current === "Error") current = "0";
+                else current = current.length > 1 ? current.slice(0, -1) : "0";
+                showCurrent();
             } else if (event.key === "Escape") {
                 document.querySelector('[data-action="clear"]').click();
             } else if (event.key === ".") {
@@ -443,9 +444,8 @@
         });
 
         var rateType = "rupees";
-        var rateLabel = document.getElementById("monthly-rate-label");
+        var rateLabel = document.getElementById("interest-amount-label");
         var rateInput = document.getElementById("monthly-rate");
-        var rateHint = document.getElementById("rate-hint");
 
         document.querySelectorAll("[data-rate-type]").forEach(function (button) {
             button.addEventListener("click", function () {
@@ -454,11 +454,9 @@
                     option.setAttribute("aria-pressed", option === button ? "true" : "false");
                 });
                 if (rateType === "percent") {
-                    rateLabel.textContent = "Monthly interest rate (%)";
-                    rateHint.textContent = "Enter the monthly percentage rate. Interest is simple (not compounded) and prorated by the number of days (30-day month).";
+                    rateLabel.textContent = "Interest (%)";
                 } else {
-                    rateLabel.textContent = "Monthly interest (₹)";
-                    rateHint.textContent = "Enter the monthly interest amount. It is prorated by the number of days (30-day month).";
+                    rateLabel.textContent = "Interest (₹)";
                 }
             });
         });
@@ -490,7 +488,7 @@
             if (!Number.isFinite(principal) || principal <= 0 ||
                     !Number.isFinite(monthlyRate) || monthlyRate < 0 ||
                     !fromDate || !toDate) {
-                resultBox.textContent = "Enter a principal, a non-negative monthly interest, and both dates.";
+                resultBox.textContent = "Enter a principal, a non-negative interest value, and both dates.";
                 resultBox.classList.add("result-error");
                 return;
             }
