@@ -45,16 +45,108 @@
     }
 
     main {
-        width: min(100% - 32px, 430px);
-        margin: 30px auto;
+        display: flex;
+        width: min(100% - 48px, 1120px);
+        margin: 40px auto;
         flex: 1;
+        align-items: center;
     }
 
-    .intro {
-        margin: 0 0 18px;
-        color: #355565;
-        text-align: center;
-        font-size: .95rem;
+    .workspace {
+        display: grid;
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr) minmax(380px, .95fr);
+        align-items: center;
+        gap: clamp(36px, 6vw, 84px);
+    }
+
+    .welcome {
+        max-width: 500px;
+        padding: 18px 0;
+    }
+
+    .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 18px;
+        color: #507080;
+        font-size: .76rem;
+        font-weight: 700;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+        width: 24px;
+        height: 2px;
+        background: var(--accent);
+        content: "";
+    }
+
+    .welcome h2 {
+        margin: 0;
+        color: var(--blue-dark);
+        font-size: clamp(2.4rem, 4.2vw, 3.8rem);
+        font-weight: 700;
+        letter-spacing: -.045em;
+        line-height: 1.08;
+    }
+
+    .welcome-copy {
+        max-width: 430px;
+        margin: 20px 0 28px;
+        color: #58727e;
+        font-size: 1.08rem;
+        line-height: 1.7;
+    }
+
+    .feature-list {
+        display: grid;
+        max-width: 455px;
+        gap: 12px;
+    }
+
+    .feature-item {
+        display: grid;
+        grid-template-columns: 42px 1fr;
+        align-items: center;
+        gap: 13px;
+        padding: 14px 16px;
+        border: 1px solid #d6e7ea;
+        border-radius: 12px;
+        background: #ffffffa8;
+    }
+
+    .feature-number {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border-radius: 11px;
+        color: var(--blue);
+        background: #dcecef;
+        font-size: .8rem;
+        font-weight: 700;
+    }
+
+    .feature-item h3 {
+        margin: 0 0 4px;
+        color: #234a5d;
+        font-size: .94rem;
+    }
+
+    .feature-item p {
+        margin: 0;
+        color: #71858e;
+        font-size: .82rem;
+        line-height: 1.45;
+    }
+
+    .calculator-column {
+        width: 100%;
+        max-width: 500px;
+        justify-self: end;
     }
 
     .mode-tabs {
@@ -231,10 +323,20 @@
         font-size: .78rem;
     }
 
-    @media (max-width: 420px) {
-        main { margin-top: 20px; }
+    @media (max-width: 900px) {
+        main { width: min(100% - 32px, 560px); margin: 28px auto; }
+        .workspace { grid-template-columns: 1fr; gap: 24px; }
+        .welcome { max-width: none; padding: 0; text-align: center; }
+        .welcome-copy { margin: 14px auto 20px; }
+        .feature-list { display: none; }
+        .calculator-column { justify-self: center; }
         .panel { padding: 17px; }
         .key { min-height: 49px; }
+    }
+
+    @media (max-width: 420px) {
+        main { width: min(100% - 24px, 430px); margin: 22px auto; }
+        .welcome h2 { font-size: 2.25rem; }
     }
 </style>
 </head>
@@ -244,75 +346,100 @@
 </header>
 
 <main>
-    <p class="intro">Simple arithmetic and date-based interest calculations.</p>
-    <div class="mode-tabs" role="tablist" aria-label="Calculator type">
-        <button class="mode-tab" id="standard-tab" type="button" role="tab"
-                aria-selected="true" aria-controls="standard-panel">Standard Calculator</button>
-        <button class="mode-tab" id="interest-tab" type="button" role="tab"
-                aria-selected="false" aria-controls="interest-panel">Interest Calculator</button>
-    </div>
+    <div class="workspace">
+        <section class="welcome" aria-labelledby="welcome-title">
+            <span class="eyebrow">VIHAN · SIMPLE TOOLS</span>
+            <h2 id="welcome-title">Make every calculation clearer.</h2>
+            <p class="welcome-copy">A clean, easy place for quick arithmetic and interest calculations across any date range.</p>
+            <div class="feature-list" aria-label="Calculator features">
+                <article class="feature-item">
+                    <span class="feature-number">01</span>
+                    <div>
+                        <h3>Standard calculator</h3>
+                        <p>Add, subtract, multiply, divide, and work with percentages.</p>
+                    </div>
+                </article>
+                <article class="feature-item">
+                    <span class="feature-number">02</span>
+                    <div>
+                        <h3>Interest by date</h3>
+                        <p>Choose rupees or a percentage and enter your start and end dates.</p>
+                    </div>
+                </article>
+            </div>
+        </section>
 
-    <section class="panel" id="standard-panel" role="tabpanel" aria-labelledby="standard-tab">
-        <output class="display" id="calculator-display" aria-live="polite">0</output>
-        <div class="keypad" aria-label="Calculator keypad">
-            <button class="key utility" type="button" data-action="clear">AC</button>
-            <button class="key utility" type="button" data-action="sign" aria-label="Change sign">±</button>
-            <button class="key utility" type="button" data-action="percent">%</button>
-            <button class="key operator" type="button" data-operator="/" aria-label="Divide">÷</button>
-
-            <button class="key" type="button" data-digit="7">7</button>
-            <button class="key" type="button" data-digit="8">8</button>
-            <button class="key" type="button" data-digit="9">9</button>
-            <button class="key operator" type="button" data-operator="*" aria-label="Multiply">×</button>
-
-            <button class="key" type="button" data-digit="4">4</button>
-            <button class="key" type="button" data-digit="5">5</button>
-            <button class="key" type="button" data-digit="6">6</button>
-            <button class="key operator" type="button" data-operator="-" aria-label="Subtract">−</button>
-
-            <button class="key" type="button" data-digit="1">1</button>
-            <button class="key" type="button" data-digit="2">2</button>
-            <button class="key" type="button" data-digit="3">3</button>
-            <button class="key operator" type="button" data-operator="+" aria-label="Add">+</button>
-
-            <button class="key" type="button" data-digit="0">0</button>
-            <button class="key" type="button" data-action="decimal">.</button>
-            <button class="key equals" type="button" data-action="equals" style="grid-column: span 2">=</button>
-        </div>
-    </section>
-
-    <section class="panel" id="interest-panel" role="tabpanel" aria-labelledby="interest-tab" hidden>
-        <form id="interest-form" novalidate>
-            <div class="field">
-                <label for="principal">Principal amount (₹)</label>
-                <input id="principal" name="principal" type="number" min="0.01" step="0.01"
-                       value="1000" inputmode="decimal" required>
+        <section class="calculator-column" aria-label="VIHAN calculators">
+            <div class="mode-tabs" role="tablist" aria-label="Calculator type">
+                <button class="mode-tab" id="standard-tab" type="button" role="tab"
+                        aria-selected="true" aria-controls="standard-panel">Standard Calculator</button>
+                <button class="mode-tab" id="interest-tab" type="button" role="tab"
+                        aria-selected="false" aria-controls="interest-panel">Interest Calculator</button>
             </div>
 
-            <div class="field">
-                <span class="field-label" id="interest-type-label" style="display:block;margin-bottom:7px;color:#314f5d;font-size:.9rem;font-weight:600">Interest type</span>
-                <div class="rate-toggle" role="group" aria-labelledby="interest-type-label">
-                    <button class="rate-option" type="button" data-rate-type="rupees" aria-pressed="true">Rupees (₹)</button>
-                    <button class="rate-option" type="button" data-rate-type="percent" aria-pressed="false">Percentage (%)</button>
+            <section class="panel" id="standard-panel" role="tabpanel" aria-labelledby="standard-tab">
+                <output class="display" id="calculator-display" aria-live="polite">0</output>
+                <div class="keypad" aria-label="Calculator keypad">
+                    <button class="key utility" type="button" data-action="clear">AC</button>
+                    <button class="key utility" type="button" data-action="sign" aria-label="Change sign">±</button>
+                    <button class="key utility" type="button" data-action="percent">%</button>
+                    <button class="key operator" type="button" data-operator="/" aria-label="Divide">÷</button>
+
+                    <button class="key" type="button" data-digit="7">7</button>
+                    <button class="key" type="button" data-digit="8">8</button>
+                    <button class="key" type="button" data-digit="9">9</button>
+                    <button class="key operator" type="button" data-operator="*" aria-label="Multiply">×</button>
+
+                    <button class="key" type="button" data-digit="4">4</button>
+                    <button class="key" type="button" data-digit="5">5</button>
+                    <button class="key" type="button" data-digit="6">6</button>
+                    <button class="key operator" type="button" data-operator="-" aria-label="Subtract">−</button>
+
+                    <button class="key" type="button" data-digit="1">1</button>
+                    <button class="key" type="button" data-digit="2">2</button>
+                    <button class="key" type="button" data-digit="3">3</button>
+                    <button class="key operator" type="button" data-operator="+" aria-label="Add">+</button>
+
+                    <button class="key" type="button" data-digit="0">0</button>
+                    <button class="key" type="button" data-action="decimal">.</button>
+                    <button class="key equals" type="button" data-action="equals" style="grid-column: span 2">=</button>
                 </div>
-                <label for="monthly-rate" id="interest-amount-label">Interest (₹)</label>
-                <input id="monthly-rate" name="monthlyRate" type="number" min="0" step="0.01"
-                       value="20" inputmode="decimal" required>
-            </div>
+            </section>
 
-            <div class="field">
-                <label for="from-date">From date</label>
-                <input id="from-date" name="fromDate" type="date" required>
-            </div>
-            <div class="field">
-                <label for="to-date">To date</label>
-                <input id="to-date" name="toDate" type="date" required>
-            </div>
+            <section class="panel" id="interest-panel" role="tabpanel" aria-labelledby="interest-tab" hidden>
+                <form id="interest-form" novalidate>
+                    <div class="field">
+                        <label for="principal">Principal amount (₹)</label>
+                        <input id="principal" name="principal" type="number" min="0.01" step="0.01"
+                               value="1000" inputmode="decimal" required>
+                    </div>
 
-            <button class="primary-button" type="submit">Calculate interest</button>
-            <div class="result" id="interest-result" aria-live="polite" hidden></div>
-        </form>
-    </section>
+                    <div class="field">
+                        <span class="field-label" id="interest-type-label" style="display:block;margin-bottom:7px;color:#314f5d;font-size:.9rem;font-weight:600">Interest type</span>
+                        <div class="rate-toggle" role="group" aria-labelledby="interest-type-label">
+                            <button class="rate-option" type="button" data-rate-type="rupees" aria-pressed="true">Rupees (₹)</button>
+                            <button class="rate-option" type="button" data-rate-type="percent" aria-pressed="false">Percentage (%)</button>
+                        </div>
+                        <label for="monthly-rate" id="interest-amount-label">Interest (₹)</label>
+                        <input id="monthly-rate" name="monthlyRate" type="number" min="0" step="0.01"
+                               value="20" inputmode="decimal" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="from-date">From date</label>
+                        <input id="from-date" name="fromDate" type="date" required>
+                    </div>
+                    <div class="field">
+                        <label for="to-date">To date</label>
+                        <input id="to-date" name="toDate" type="date" required>
+                    </div>
+
+                    <button class="primary-button" type="submit">Calculate interest</button>
+                    <div class="result" id="interest-result" aria-live="polite" hidden></div>
+                </form>
+            </section>
+        </section>
+    </div>
 </main>
 
 <footer>VIHAN Calculator · Calculate with confidence</footer>
