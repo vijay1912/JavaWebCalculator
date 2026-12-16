@@ -1,35 +1,517 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calculator</title>
+<style>
+    :root {
+        color-scheme: light;
+        --ink: #17364a;
+        --blue: #204e67;
+        --blue-dark: #16394e;
+        --surface: #ffffff;
+        --page: #e7f4f6;
+        --muted: #627985;
+        --accent: #f0a52b;
+        --border: #d7e5e9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        color: var(--ink);
+        background: var(--page);
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .site-header {
+        padding: 18px 20px;
+        color: white;
+        background: var(--blue-dark);
+        text-align: center;
+    }
+
+    .site-header h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: .02em;
+    }
+
+    main {
+        width: min(100% - 32px, 430px);
+        margin: 30px auto;
+        flex: 1;
+    }
+
+    .intro {
+        margin: 0 0 18px;
+        color: #355565;
+        text-align: center;
+        font-size: .95rem;
+    }
+
+    .mode-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+        padding: 5px;
+        margin-bottom: 12px;
+        border-radius: 12px;
+        background: #d4e8eb;
+    }
+
+    .mode-tab {
+        min-height: 42px;
+        border: 0;
+        border-radius: 9px;
+        color: #3d5a67;
+        background: transparent;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .mode-tab[aria-selected="true"] {
+        color: white;
+        background: var(--blue);
+        box-shadow: 0 2px 6px #17364a25;
+    }
+
+    .panel {
+        padding: 22px;
+        border: 1px solid #d5e5e8;
+        border-radius: 16px;
+        background: var(--surface);
+        box-shadow: 0 12px 30px #17364a12;
+    }
+
+    [hidden] { display: none !important; }
+
+    .display {
+        width: 100%;
+        min-height: 72px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        color: #102f41;
+        background: #f7fbfc;
+        font-size: 2rem;
+        text-align: right;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .keypad {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+    }
+
+    .key {
+        min-height: 53px;
+        border: 1px solid #cad9dd;
+        border-radius: 9px;
+        color: var(--ink);
+        background: #f6fafb;
+        font: inherit;
+        font-size: 1.08rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .15s, transform .15s;
+    }
+
+    .key:hover { background: #e8f2f4; }
+    .key:active { transform: scale(.97); }
+    .key.utility { background: #e7eff1; }
+    .key.operator { background: #d9e8ec; }
+    .key.equals {
+        border-color: #df941c;
+        color: #352300;
+        background: var(--accent);
+    }
+    .key.equals:hover { background: #f5b84f; }
+
+    .field { margin-bottom: 16px; }
+
+    .field label {
+        display: block;
+        margin-bottom: 7px;
+        color: #314f5d;
+        font-size: .9rem;
+        font-weight: 600;
+    }
+
+    .field input {
+        width: 100%;
+        min-height: 46px;
+        padding: 10px 12px;
+        border: 1px solid #cbdce0;
+        border-radius: 8px;
+        color: var(--ink);
+        background: #fbfdfd;
+        font: inherit;
+    }
+
+    .field input:focus, button:focus-visible {
+        outline: 3px solid #4d9dc455;
+        outline-offset: 2px;
+    }
+
+    .rate-toggle {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        margin-bottom: 16px;
+    }
+
+    .rate-option {
+        min-height: 42px;
+        border: 1px solid #cbdce0;
+        border-radius: 8px;
+        color: #355565;
+        background: #f7fbfc;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .rate-option[aria-pressed="true"] {
+        border-color: var(--blue);
+        color: white;
+        background: var(--blue);
+    }
+
+    .hint {
+        margin: -5px 0 16px;
+        color: var(--muted);
+        font-size: .82rem;
+        line-height: 1.45;
+    }
+
+    .primary-button {
+        width: 100%;
+        min-height: 48px;
+        border: 0;
+        border-radius: 9px;
+        color: white;
+        background: var(--blue);
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .primary-button:hover { background: var(--blue-dark); }
+
+    .result {
+        margin-top: 16px;
+        padding: 14px;
+        border-radius: 9px;
+        background: #edf6f7;
+        line-height: 1.55;
+    }
+
+    .result strong { color: #173f55; }
+    .result-error { color: #a12e2e; background: #fff1f0; }
+
+    footer {
+        padding: 14px 20px;
+        color: #dbe8eb;
+        background: #24343a;
+        text-align: center;
+        font-size: .78rem;
+    }
+
+    @media (max-width: 420px) {
+        main { margin-top: 20px; }
+        .panel { padding: 17px; }
+        .key { min-height: 49px; }
+    }
+</style>
 </head>
 <body>
-<h1 style="text-align:center">Calculator</h1>
-      <form action="firstHomePage" method="get">
-<label>first number:</label>
-<input type="number" name="n1" step="1" required />
-<br />
-<label>Second number : </label>
-<input type="number" name="n2" step="1" required />
-<br />
- <div>
-<label>
-<input type="radio" name="operation" value="add" required />addition
-<br />
-</label>
-<label>
-<input type="radio" name="operation" value="sub" />subtraction
-<br />
-</label>
-<label>
-<input type="radio" name="operation" value="mul" />product
-<br />
-</label>
+<header class="site-header">
+    <h1>Calculator</h1>
+</header>
 
- 
-</div>
-<input type="submit" value="submit" />
-</form>
+<main>
+    <p class="intro">Simple arithmetic and date-based interest calculations.</p>
+    <div class="mode-tabs" role="tablist" aria-label="Calculator type">
+        <button class="mode-tab" id="standard-tab" type="button" role="tab"
+                aria-selected="true" aria-controls="standard-panel">Standard</button>
+        <button class="mode-tab" id="interest-tab" type="button" role="tab"
+                aria-selected="false" aria-controls="interest-panel">Interest</button>
+    </div>
+
+    <section class="panel" id="standard-panel" role="tabpanel" aria-labelledby="standard-tab">
+        <output class="display" id="calculator-display" aria-live="polite">0</output>
+        <div class="keypad" aria-label="Calculator keypad">
+            <button class="key utility" type="button" data-action="clear">AC</button>
+            <button class="key utility" type="button" data-action="delete" aria-label="Delete last digit">DEL</button>
+            <button class="key utility" type="button" data-action="percent">%</button>
+            <button class="key operator" type="button" data-operator="/" aria-label="Divide">÷</button>
+
+            <button class="key" type="button" data-digit="7">7</button>
+            <button class="key" type="button" data-digit="8">8</button>
+            <button class="key" type="button" data-digit="9">9</button>
+            <button class="key operator" type="button" data-operator="*" aria-label="Multiply">×</button>
+
+            <button class="key" type="button" data-digit="4">4</button>
+            <button class="key" type="button" data-digit="5">5</button>
+            <button class="key" type="button" data-digit="6">6</button>
+            <button class="key operator" type="button" data-operator="-" aria-label="Subtract">−</button>
+
+            <button class="key" type="button" data-digit="1">1</button>
+            <button class="key" type="button" data-digit="2">2</button>
+            <button class="key" type="button" data-digit="3">3</button>
+            <button class="key operator" type="button" data-operator="+" aria-label="Add">+</button>
+
+            <button class="key" type="button" data-digit="0">0</button>
+            <button class="key" type="button" data-action="decimal">.</button>
+            <button class="key equals" type="button" data-action="equals" style="grid-column: span 2">=</button>
+        </div>
+    </section>
+
+    <section class="panel" id="interest-panel" role="tabpanel" aria-labelledby="interest-tab" hidden>
+        <form id="interest-form" novalidate>
+            <div class="field">
+                <label for="principal">Principal amount (₹)</label>
+                <input id="principal" name="principal" type="number" min="0.01" step="0.01"
+                       value="1000" inputmode="decimal" required>
+            </div>
+
+            <div class="field">
+                <span class="field-label" id="interest-type-label" style="display:block;margin-bottom:7px;color:#314f5d;font-size:.9rem;font-weight:600">Interest type</span>
+                <div class="rate-toggle" role="group" aria-labelledby="interest-type-label">
+                    <button class="rate-option" type="button" data-rate-type="rupees" aria-pressed="true">₹ per month</button>
+                    <button class="rate-option" type="button" data-rate-type="percent" aria-pressed="false">% per month</button>
+                </div>
+                <label for="monthly-rate" id="monthly-rate-label">Monthly interest (₹)</label>
+                <input id="monthly-rate" name="monthlyRate" type="number" min="0" step="0.01"
+                       value="20" inputmode="decimal" required>
+            </div>
+
+            <p class="hint" id="rate-hint">Enter the monthly interest amount. It is prorated by the number of days (30-day month).</p>
+
+            <div class="field">
+                <label for="from-date">From date</label>
+                <input id="from-date" name="fromDate" type="date" required>
+            </div>
+            <div class="field">
+                <label for="to-date">To date</label>
+                <input id="to-date" name="toDate" type="date" required>
+            </div>
+
+            <button class="primary-button" type="submit">Calculate interest</button>
+            <div class="result" id="interest-result" aria-live="polite" hidden></div>
+        </form>
+    </section>
+</main>
+
+<footer>Calculator · Calculate with confidence</footer>
+
+<script>
+    (function () {
+        var tabs = document.querySelectorAll(".mode-tab");
+        var panels = {
+            "standard-tab": document.getElementById("standard-panel"),
+            "interest-tab": document.getElementById("interest-panel")
+        };
+
+        tabs.forEach(function (tab) {
+            tab.addEventListener("click", function () {
+                tabs.forEach(function (item) {
+                    item.setAttribute("aria-selected", item === tab ? "true" : "false");
+                });
+                Object.keys(panels).forEach(function (id) {
+                    panels[id].hidden = id !== tab.id;
+                });
+            });
+        });
+
+        var display = document.getElementById("calculator-display");
+        var current = "0";
+        var storedValue = null;
+        var pendingOperator = null;
+        var replaceCurrent = false;
+
+        function showCurrent() {
+            display.textContent = current;
+        }
+
+        function enterDigit(digit) {
+            if (replaceCurrent || current === "0" || current === "Error") {
+                current = digit;
+                replaceCurrent = false;
+            } else if (current.length < 16) {
+                current += digit;
+            }
+            showCurrent();
+        }
+
+        function calculate(left, right, operator) {
+            if (operator === "+") return left + right;
+            if (operator === "-") return left - right;
+            if (operator === "*") return left * right;
+            if (operator === "/") return right === 0 ? null : left / right;
+            return right;
+        }
+
+        function formatNumber(value) {
+            return String(Number(value.toPrecision(12)));
+        }
+
+        function chooseOperator(operator) {
+            var value = Number(current);
+            if (pendingOperator && !replaceCurrent) {
+                var result = calculate(storedValue, value, pendingOperator);
+                if (result === null || !Number.isFinite(result)) {
+                    current = "Error";
+                    storedValue = null;
+                    pendingOperator = null;
+                    showCurrent();
+                    return;
+                }
+                current = formatNumber(result);
+                showCurrent();
+            }
+            storedValue = Number(current);
+            pendingOperator = operator;
+            replaceCurrent = true;
+        }
+
+        document.querySelector(".keypad").addEventListener("click", function (event) {
+            var button = event.target.closest("button");
+            if (!button) return;
+
+            if (button.dataset.digit !== undefined) {
+                enterDigit(button.dataset.digit);
+            } else if (button.dataset.operator) {
+                chooseOperator(button.dataset.operator);
+            } else if (button.dataset.action === "clear") {
+                current = "0";
+                storedValue = null;
+                pendingOperator = null;
+                replaceCurrent = false;
+                showCurrent();
+            } else if (button.dataset.action === "delete") {
+                if (replaceCurrent || current === "Error") current = "0";
+                else current = current.length > 1 ? current.slice(0, -1) : "0";
+                showCurrent();
+            } else if (button.dataset.action === "decimal") {
+                if (replaceCurrent || current === "Error") {
+                    current = "0.";
+                    replaceCurrent = false;
+                } else if (!current.includes(".")) {
+                    current += ".";
+                }
+                showCurrent();
+            } else if (button.dataset.action === "percent") {
+                current = formatNumber(Number(current) / 100);
+                showCurrent();
+            } else if (button.dataset.action === "equals" && pendingOperator) {
+                var result = calculate(storedValue, Number(current), pendingOperator);
+                current = result === null || !Number.isFinite(result) ? "Error" : formatNumber(result);
+                storedValue = null;
+                pendingOperator = null;
+                replaceCurrent = true;
+                showCurrent();
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (panels["interest-tab"].hidden === false) return;
+            if (/^[0-9]$/.test(event.key)) enterDigit(event.key);
+            else if (["+", "-", "*", "/"].includes(event.key)) chooseOperator(event.key);
+            else if (event.key === "Enter" || event.key === "=") {
+                event.preventDefault();
+                document.querySelector('[data-action="equals"]').click();
+            } else if (event.key === "Backspace") {
+                document.querySelector('[data-action="delete"]').click();
+            } else if (event.key === "Escape") {
+                document.querySelector('[data-action="clear"]').click();
+            } else if (event.key === ".") {
+                document.querySelector('[data-action="decimal"]').click();
+            }
+        });
+
+        var rateType = "rupees";
+        var rateLabel = document.getElementById("monthly-rate-label");
+        var rateInput = document.getElementById("monthly-rate");
+        var rateHint = document.getElementById("rate-hint");
+
+        document.querySelectorAll("[data-rate-type]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                rateType = button.dataset.rateType;
+                document.querySelectorAll("[data-rate-type]").forEach(function (option) {
+                    option.setAttribute("aria-pressed", option === button ? "true" : "false");
+                });
+                if (rateType === "percent") {
+                    rateLabel.textContent = "Monthly interest rate (%)";
+                    rateHint.textContent = "Enter the monthly percentage rate. Interest is simple (not compounded) and prorated by the number of days (30-day month).";
+                } else {
+                    rateLabel.textContent = "Monthly interest (₹)";
+                    rateHint.textContent = "Enter the monthly interest amount. It is prorated by the number of days (30-day month).";
+                }
+            });
+        });
+
+        function localDateInUtc(dateValue) {
+            var parts = dateValue.split("-").map(Number);
+            return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function formatRupees(amount) {
+            return new Intl.NumberFormat("en-IN", {
+                style: "currency",
+                currency: "INR",
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        document.getElementById("interest-form").addEventListener("submit", function (event) {
+            event.preventDefault();
+            var resultBox = document.getElementById("interest-result");
+            var principal = Number(document.getElementById("principal").value);
+            var monthlyRate = Number(rateInput.value);
+            var fromDate = document.getElementById("from-date").value;
+            var toDate = document.getElementById("to-date").value;
+
+            resultBox.hidden = false;
+            resultBox.classList.remove("result-error");
+            if (!Number.isFinite(principal) || principal <= 0 ||
+                    !Number.isFinite(monthlyRate) || monthlyRate < 0 ||
+                    !fromDate || !toDate) {
+                resultBox.textContent = "Enter a principal, a non-negative monthly interest, and both dates.";
+                resultBox.classList.add("result-error");
+                return;
+            }
+
+            var days = (localDateInUtc(toDate) - localDateInUtc(fromDate)) / 86400000;
+            if (days < 0) {
+                resultBox.textContent = "The to date must be the same as or later than the from date.";
+                resultBox.classList.add("result-error");
+                return;
+            }
+
+            var monthlyInterest = rateType === "percent"
+                ? principal * monthlyRate / 100
+                : monthlyRate;
+            var interest = monthlyInterest * days / 30;
+            var total = principal + interest;
+            resultBox.innerHTML = "<strong>Interest:</strong> " + formatRupees(interest) +
+                "<br><strong>Total amount:</strong> " + formatRupees(total) +
+                "<br><strong>Period:</strong> " + days + (days === 1 ? " day" : " days");
+        });
+    }());
+</script>
 </body>
 </html>
