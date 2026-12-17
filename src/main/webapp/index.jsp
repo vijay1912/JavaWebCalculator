@@ -87,60 +87,171 @@
     .welcome h2 {
         margin: 0;
         color: var(--blue-dark);
-        font-size: clamp(2.4rem, 4.2vw, 3.8rem);
+        font-size: clamp(1.8rem, 2.8vw, 2.3rem);
         font-weight: 700;
-        letter-spacing: -.045em;
-        line-height: 1.08;
+        letter-spacing: -.03em;
+        line-height: 1.15;
     }
 
     .welcome-copy {
-        max-width: 430px;
-        margin: 20px 0 28px;
+        max-width: 440px;
+        margin: 10px 0 20px;
         color: #58727e;
-        font-size: 1.08rem;
-        line-height: 1.7;
+        font-size: .92rem;
+        line-height: 1.55;
     }
 
-    .feature-list {
-        display: grid;
-        max-width: 455px;
+    .katha-book {
+        padding: 22px;
+        border: 1px solid #d5e5e8;
+        border-radius: 16px;
+        background: var(--surface);
+        box-shadow: 0 12px 30px #17364a12;
+    }
+
+    .book-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
         gap: 12px;
     }
 
-    .feature-item {
-        display: grid;
-        grid-template-columns: 42px 1fr;
-        align-items: center;
-        gap: 13px;
-        padding: 14px 16px;
-        border: 1px solid #d6e7ea;
-        border-radius: 12px;
-        background: #ffffffa8;
-    }
-
-    .feature-number {
-        display: grid;
-        width: 40px;
-        height: 40px;
-        place-items: center;
-        border-radius: 11px;
-        color: var(--blue);
-        background: #dcecef;
-        font-size: .8rem;
+    .book-count {
+        flex: 0 0 auto;
+        padding: 7px 10px;
+        border-radius: 999px;
+        color: #355565;
+        background: #e7f2f4;
+        font-size: .78rem;
         font-weight: 700;
     }
 
-    .feature-item h3 {
-        margin: 0 0 4px;
-        color: #234a5d;
-        font-size: .94rem;
+    .katha-form {
+        display: grid;
+        gap: 12px;
     }
 
-    .feature-item p {
-        margin: 0;
+    .katha-field label {
+        display: block;
+        margin-bottom: 6px;
+        color: #314f5d;
+        font-size: .84rem;
+        font-weight: 600;
+    }
+
+    .katha-field input,
+    .katha-field textarea {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 11px;
+        border: 1px solid #cbdce0;
+        border-radius: 8px;
+        color: var(--ink);
+        background: #fbfdfd;
+        font: inherit;
+        font-size: .9rem;
+    }
+
+    .katha-field textarea {
+        min-height: 68px;
+        resize: vertical;
+    }
+
+    .katha-field input:focus,
+    .katha-field textarea:focus {
+        outline: 3px solid #4d9dc455;
+        outline-offset: 2px;
+    }
+
+    .katha-submit {
+        min-height: 44px;
+        border: 0;
+        border-radius: 8px;
+        color: white;
+        background: var(--blue);
+        font: inherit;
+        font-size: .9rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .katha-submit:hover { background: var(--blue-dark); }
+    .katha-submit:disabled { cursor: not-allowed; opacity: .6; }
+
+    .storage-note {
+        margin: 12px 0 0;
         color: #71858e;
+        font-size: .75rem;
+        line-height: 1.5;
+    }
+
+    .book-message {
+        margin: 10px 0 0;
+        color: #a12e2e;
         font-size: .82rem;
         line-height: 1.45;
+    }
+
+    .book-message-success { color: #26734d; }
+
+    .customer-list {
+        display: grid;
+        max-height: 280px;
+        gap: 9px;
+        margin-top: 16px;
+        overflow-y: auto;
+    }
+
+    .customer-empty {
+        padding: 15px 12px;
+        border: 1px dashed #cbdce0;
+        border-radius: 9px;
+        color: #71858e;
+        font-size: .85rem;
+        text-align: center;
+    }
+
+    .customer-card {
+        padding: 12px;
+        border: 1px solid #d8e6e9;
+        border-radius: 10px;
+        background: #f8fbfc;
+    }
+
+    .customer-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .customer-card h3 {
+        min-width: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+        color: #234a5d;
+        font-size: .9rem;
+    }
+
+    .customer-phone,
+    .customer-notes {
+        margin: 6px 0 0;
+        color: #71858e;
+        font-size: .8rem;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .customer-remove {
+        flex: 0 0 auto;
+        padding: 5px 8px;
+        border: 1px solid #e4c9c7;
+        border-radius: 7px;
+        color: #9a3e38;
+        background: white;
+        font: inherit;
+        font-size: .74rem;
+        cursor: pointer;
     }
 
     .calculator-column {
@@ -326,17 +437,16 @@
     @media (max-width: 900px) {
         main { width: min(100% - 32px, 560px); margin: 28px auto; }
         .workspace { grid-template-columns: 1fr; gap: 24px; }
-        .welcome { max-width: none; padding: 0; text-align: center; }
-        .welcome-copy { margin: 14px auto 20px; }
-        .feature-list { display: none; }
+        .welcome { max-width: none; padding: 0; text-align: left; }
+        .welcome-copy { margin: 8px 0 16px; }
         .calculator-column { justify-self: center; }
-        .panel { padding: 17px; }
+        .panel, .katha-book { padding: 17px; }
         .key { min-height: 49px; }
     }
 
     @media (max-width: 420px) {
         main { width: min(100% - 24px, 430px); margin: 22px auto; }
-        .welcome h2 { font-size: 2.25rem; }
+        .welcome h2 { font-size: 1.8rem; }
     }
 </style>
 </head>
@@ -348,24 +458,40 @@
 <main>
     <div class="workspace">
         <section class="welcome" aria-labelledby="welcome-title">
-            <span class="eyebrow">VIHAN · SIMPLE TOOLS</span>
-            <h2 id="welcome-title">Make every calculation clearer.</h2>
-            <p class="welcome-copy">A clean, easy place for quick arithmetic and interest calculations across any date range.</p>
-            <div class="feature-list" aria-label="Calculator features">
-                <article class="feature-item">
-                    <span class="feature-number">01</span>
+            <div class="katha-book">
+                <div class="book-heading">
                     <div>
-                        <h3>Standard calculator</h3>
-                        <p>Add, subtract, multiply, divide, and work with percentages.</p>
+                        <span class="eyebrow">CUSTOMER RECORDS</span>
+                        <h2 id="welcome-title">Katha Book</h2>
                     </div>
-                </article>
-                <article class="feature-item">
-                    <span class="feature-number">02</span>
-                    <div>
-                        <h3>Interest by date</h3>
-                        <p>Enter rupees per ₹100 or an annual percentage, then choose your date range.</p>
+                    <span class="book-count" id="customer-count" aria-live="polite">0 customers</span>
+                </div>
+                <p class="welcome-copy">Keep a simple contact book for your customers.</p>
+
+                <form class="katha-form" id="customer-form">
+                    <div class="katha-field">
+                        <label for="customer-name">Customer name</label>
+                        <input id="customer-name" name="customerName" type="text"
+                               maxlength="80" autocomplete="name" required>
                     </div>
-                </article>
+                    <div class="katha-field">
+                        <label for="customer-phone">Phone number <span>(optional)</span></label>
+                        <input id="customer-phone" name="customerPhone" type="tel"
+                               maxlength="30" autocomplete="tel">
+                    </div>
+                    <div class="katha-field">
+                        <label for="customer-notes">Address or notes <span>(optional)</span></label>
+                        <textarea id="customer-notes" name="customerNotes" maxlength="300"
+                                  rows="2"></textarea>
+                    </div>
+                    <button class="katha-submit" id="customer-submit" type="submit">Add customer</button>
+                </form>
+
+                <p class="storage-note">Saved in this browser on this device only. Records are not encrypted, backed up, or shared; clearing browser site data removes them.</p>
+                <p class="book-message" id="book-message" role="alert" hidden></p>
+                <div class="customer-list" id="customer-list" aria-label="Saved customers" aria-live="polite">
+                    <p class="customer-empty" id="customer-empty">No customers saved yet.</p>
+                </div>
             </div>
         </section>
 
@@ -660,6 +786,149 @@
             appLogger.info("Interest calculation completed.");
             resultBox.innerHTML = "<strong>Interest:</strong> " + formatRupees(interest) +
                 "<br><strong>Total amount:</strong> " + formatRupees(total);
+        });
+
+        var customerStorageKey = "vihanCalculatorCustomersV1";
+        var customerForm = document.getElementById("customer-form");
+        var customerList = document.getElementById("customer-list");
+        var customerEmpty = document.getElementById("customer-empty");
+        var customerCount = document.getElementById("customer-count");
+        var customerSubmit = document.getElementById("customer-submit");
+        var bookMessage = document.getElementById("book-message");
+        var customers = [];
+
+        function showBookMessage(message, isError) {
+            bookMessage.textContent = message;
+            bookMessage.hidden = !message;
+            bookMessage.classList.toggle("book-message-success", !isError);
+        }
+
+        function renderCustomers() {
+            customerList.textContent = "";
+            customerCount.textContent = customers.length + (customers.length === 1 ? " customer" : " customers");
+            customerEmpty.hidden = customers.length > 0;
+            if (customers.length === 0) {
+                customerList.appendChild(customerEmpty);
+                return;
+            }
+
+            customers.forEach(function (customer) {
+                var card = document.createElement("article");
+                card.className = "customer-card";
+
+                var header = document.createElement("div");
+                header.className = "customer-card-header";
+
+                var name = document.createElement("h3");
+                name.textContent = customer.name;
+                header.appendChild(name);
+
+                var removeButton = document.createElement("button");
+                removeButton.className = "customer-remove";
+                removeButton.type = "button";
+                removeButton.textContent = "Remove";
+                removeButton.setAttribute("aria-label", "Remove " + customer.name);
+                removeButton.dataset.customerId = customer.id;
+                header.appendChild(removeButton);
+                card.appendChild(header);
+
+                if (customer.phone) {
+                    var phone = document.createElement("p");
+                    phone.className = "customer-phone";
+                    phone.textContent = customer.phone;
+                    card.appendChild(phone);
+                }
+
+                if (customer.notes) {
+                    var notes = document.createElement("p");
+                    notes.className = "customer-notes";
+                    notes.textContent = customer.notes;
+                    card.appendChild(notes);
+                }
+
+                customerList.appendChild(card);
+            });
+        }
+
+        function storeCustomers(updatedCustomers) {
+            try {
+                window.localStorage.setItem(customerStorageKey, JSON.stringify(updatedCustomers));
+                return true;
+            } catch (error) {
+                appLogger.error("Unable to save customer records in browser storage.");
+                showBookMessage("Could not save this customer. Check browser storage availability.", true);
+                return false;
+            }
+        }
+
+        try {
+            var storedCustomers = window.localStorage.getItem(customerStorageKey);
+            if (storedCustomers) {
+                var parsedCustomers = JSON.parse(storedCustomers);
+                if (!Array.isArray(parsedCustomers)) {
+                    throw new Error("Stored customer records are not a list.");
+                }
+                customers = parsedCustomers.map(function (customer) {
+                    if (!customer || typeof customer.id !== "string" || typeof customer.name !== "string") {
+                        throw new Error("A stored customer record is invalid.");
+                    }
+                    return {
+                        id: customer.id,
+                        name: customer.name,
+                        phone: typeof customer.phone === "string" ? customer.phone : "",
+                        notes: typeof customer.notes === "string" ? customer.notes : ""
+                    };
+                });
+            }
+            renderCustomers();
+        } catch (error) {
+            appLogger.error("Unable to load customer records from browser storage.");
+            showBookMessage("Could not load saved customers. Browser storage may be unavailable or corrupted.", true);
+            customerSubmit.disabled = true;
+        }
+
+        customerForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var name = document.getElementById("customer-name").value.trim();
+            if (!name) {
+                showBookMessage("Enter a customer name.", true);
+                return;
+            }
+
+            var customer = {
+                id: Date.now().toString() + "-" + Math.random().toString(36).slice(2, 8),
+                name: name,
+                phone: document.getElementById("customer-phone").value.trim(),
+                notes: document.getElementById("customer-notes").value.trim()
+            };
+            var updatedCustomers = customers.concat([customer]);
+            if (storeCustomers(updatedCustomers)) {
+                customers = updatedCustomers;
+                renderCustomers();
+                customerForm.reset();
+                showBookMessage("Customer saved in this browser.", false);
+                appLogger.info("Customer record saved.");
+            }
+        });
+
+        customerList.addEventListener("click", function (event) {
+            var button = event.target.closest("button[data-customer-id]");
+            if (!button) return;
+
+            var customer = customers.find(function (record) {
+                return record.id === button.dataset.customerId;
+            });
+            if (!customer || !window.confirm("Remove this customer from the Katha Book?")) return;
+
+            var updatedCustomers = customers.filter(function (record) {
+                return record.id !== customer.id;
+            });
+            if (storeCustomers(updatedCustomers)) {
+                customers = updatedCustomers;
+                renderCustomers();
+                showBookMessage("Customer removed.", false);
+                appLogger.info("Customer record removed.");
+            }
         });
     }());
 </script>
