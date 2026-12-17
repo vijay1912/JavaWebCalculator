@@ -126,12 +126,62 @@
         font-weight: 700;
     }
 
+    .account-totals {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .account-total {
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid #d8e6e9;
+        border-radius: 10px;
+        background: #f8fbfc;
+    }
+
+    .account-total span {
+        display: block;
+        color: #597985;
+        font-size: .76rem;
+        font-weight: 600;
+    }
+
+    .account-total strong {
+        display: block;
+        margin-top: 6px;
+        overflow-wrap: anywhere;
+        color: #234a5d;
+        font-size: 1.05rem;
+    }
+
+    .account-total.payable strong { color: #96552a; }
+
     .katha-form {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: end;
         gap: 12px;
     }
+
+    .account-create {
+        margin: 14px 0 4px;
+        border: 1px solid #d5e5e8;
+        border-radius: 10px;
+        background: #f8fbfc;
+    }
+
+    .account-create > summary {
+        padding: 12px 14px;
+        color: #234a5d;
+        font-size: .88rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .account-create[open] { padding: 0 12px 12px; }
+    .account-create[open] > summary { padding-right: 2px; padding-left: 2px; }
 
     .katha-form .katha-field:nth-child(4),
     .katha-form .katha-submit { grid-column: 1 / -1; }
@@ -203,11 +253,11 @@
 
     .customer-list {
         display: grid;
-        max-height: 280px;
         gap: 9px;
         margin-top: 16px;
-        overflow-y: auto;
     }
+
+    .account-picker { margin-top: 14px; }
 
     .customer-empty {
         padding: 15px 12px;
@@ -219,7 +269,7 @@
     }
 
     .customer-card {
-        padding: 12px;
+        min-width: 0;
         border: 1px solid #d8e6e9;
         border-radius: 10px;
         background: #f8fbfc;
@@ -228,8 +278,31 @@
     .customer-card-header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-start;
         gap: 10px;
+        padding: 12px;
+        list-style: none;
+        cursor: pointer;
+    }
+
+    .customer-card-header::-webkit-details-marker { display: none; }
+    .customer-card-header::before {
+        flex: 0 0 auto;
+        color: #597985;
+        content: "＋";
+        font-size: .88rem;
+        font-weight: 700;
+    }
+    .customer-card[open] .customer-card-header::before { content: "−"; }
+    .customer-card-header .account-identity { flex: 1 1 auto; }
+    .customer-card-header .account-balance {
+        flex: 0 1 auto;
+        margin: 0 0 0 auto;
+        text-align: right;
+    }
+
+    .customer-card-content {
+        padding: 0 12px 12px;
     }
 
     .customer-card h3 {
@@ -730,8 +803,20 @@
                         <span class="book-count" id="customer-count" aria-live="polite">0 accounts</span>
                 </div>
                 <p class="welcome-copy">Track what customers owe you and what you owe vendors.</p>
+                <section class="account-totals" aria-label="Outstanding account totals">
+                    <div class="account-total">
+                        <span>To receive from customers</span>
+                        <strong id="dashboard-receivable">₹0.00</strong>
+                    </div>
+                    <div class="account-total payable">
+                        <span>To pay vendors</span>
+                        <strong id="dashboard-payable">₹0.00</strong>
+                    </div>
+                </section>
 
-                <form class="katha-form" id="customer-form">
+                <details class="account-create">
+                    <summary>Add a customer or vendor</summary>
+                    <form class="katha-form" id="customer-form">
                         <div class="katha-field">
                             <label for="account-type">Account type</label>
                             <select id="account-type" name="accountType">
@@ -755,12 +840,17 @@
                                   rows="2"></textarea>
                     </div>
                     <button class="katha-submit" id="customer-submit" type="submit">Add account</button>
-                </form>
+                    </form>
+                </details>
 
                 <p class="storage-note">Default simple interest is ₹2 per ₹100 for each 30-day period on unpaid principal. Payments cover accrued interest first, then reduce principal.</p>
                 <p class="storage-note">Create an invoice with an initial payment, record later payments by date, and print or save invoices as PDF.</p>
                 <p class="storage-note">Saved in this browser on this device only. Records are not encrypted, backed up, or shared; clearing browser site data removes them.</p>
                 <p class="book-message" id="book-message" role="alert" hidden></p>
+                <div class="katha-field account-picker" id="account-picker" hidden>
+                    <label for="account-select">Select customer or vendor</label>
+                    <select id="account-select" aria-label="Select customer or vendor"></select>
+                </div>
                 <div class="customer-list" id="customer-list" aria-label="Saved customers" aria-live="polite">
                     <p class="customer-empty" id="customer-empty">No accounts saved yet.</p>
                 </div>
@@ -978,6 +1068,20 @@
 
         document.addEventListener("keydown", function (event) {
             if (panels["interest-tab"].hidden === false) return;
+            var target = event.target;
+            var calculatorTarget = target && target.closest &&
+                target.closest(".calculator-column");
+            if (!calculatorTarget && target !== document.body && target !== document.documentElement) {
+                return;
+            }
+            function isEditableField(element) {
+                return element && (
+                    element.matches("input, textarea, select") ||
+                    element.isContentEditable);
+            }
+            if (isEditableField(event.target) || isEditableField(document.activeElement)) {
+                return;
+            }
             if (/^[0-9]$/.test(event.key)) enterDigit(event.key);
             else if (["+", "-", "*", "/"].includes(event.key)) chooseOperator(event.key);
             else if (event.key === "Enter" || event.key === "=") {
@@ -1069,11 +1173,14 @@
         var customerForm = document.getElementById("customer-form");
         var customerList = document.getElementById("customer-list");
         var customerEmpty = document.getElementById("customer-empty");
+        var accountPicker = document.getElementById("account-picker");
+        var accountSelect = document.getElementById("account-select");
         var customerCount = document.getElementById("customer-count");
         var customerSubmit = document.getElementById("customer-submit");
         var bookMessage = document.getElementById("book-message");
         var invoicePrintSheet = document.getElementById("invoice-print-sheet");
         var accounts = [];
+        var selectedAccountId = "";
 
         function showBookMessage(message, isError) {
             bookMessage.textContent = message;
@@ -1240,20 +1347,65 @@
             });
         }
 
+        function getAccountBalance(account, throughDate) {
+            var history = getAccountHistory(account, throughDate);
+            var balanceCents = history.length
+                ? Math.round(history[history.length - 1].balance * 100)
+                : 0;
+            account.invoices.forEach(function (invoice) {
+                var state = getInvoiceSettlementState(account, invoice, throughDate);
+                if (state) balanceCents += Math.round(state.accruedInterest * 100);
+            });
+            return balanceCents / 100;
+        }
+
         function renderAccounts() {
             customerList.textContent = "";
+            accountSelect.textContent = "";
             customerCount.textContent = accounts.length + (accounts.length === 1 ? " account" : " accounts");
             customerEmpty.hidden = accounts.length > 0;
+            accountPicker.hidden = accounts.length === 0;
+            var today = localToday();
+            var receivableCents = 0;
+            var payableCents = 0;
+            accounts.forEach(function (account) {
+                var balanceCents = Math.round(getAccountBalance(account, today) * 100);
+                if (account.type === "customer" && balanceCents > 0) {
+                    receivableCents += balanceCents;
+                } else if (account.type === "vendor" && balanceCents > 0) {
+                    payableCents += balanceCents;
+                }
+            });
+            document.getElementById("dashboard-receivable").textContent =
+                formatRupees(receivableCents / 100);
+            document.getElementById("dashboard-payable").textContent =
+                formatRupees(payableCents / 100);
             if (accounts.length === 0) {
+                selectedAccountId = "";
                 customerList.appendChild(customerEmpty);
                 return;
             }
 
+            if (!accounts.some(function (account) {
+                return account.id === selectedAccountId;
+            })) {
+                selectedAccountId = accounts[0].id;
+            }
             accounts.forEach(function (account) {
-                var card = document.createElement("article");
+                var option = document.createElement("option");
+                option.value = account.id;
+                option.textContent = account.name + (account.type === "customer"
+                    ? " · Customer" : " · Vendor");
+                option.selected = account.id === selectedAccountId;
+                accountSelect.appendChild(option);
+            });
+
+            accounts.forEach(function (account) {
+                if (account.id !== selectedAccountId) return;
+                var card = document.createElement("details");
                 card.className = "customer-card";
 
-                var header = document.createElement("div");
+                var header = document.createElement("summary");
                 header.className = "customer-card-header";
 
                 var identity = document.createElement("div");
@@ -1268,47 +1420,44 @@
                 identity.appendChild(type);
                 header.appendChild(identity);
 
+                var history = getAccountHistory(account, today);
+                var balance = getAccountBalance(account, today);
+                var balanceLabel = balance === 0 ? "Settled" : balance > 0
+                    ? (account.type === "customer" ? "Customer owes you" : "You owe vendor")
+                    : (account.type === "customer" ? "Customer credit" : "Vendor credit");
+                var balanceLine = document.createElement("div");
+                balanceLine.className = "account-balance" + (balance < 0 ? " credit" : "");
+                balanceLine.textContent = balanceLabel + ": ";
+                var balanceValue = document.createElement("strong");
+                balanceValue.textContent = formatRupees(Math.abs(balance));
+                balanceLine.appendChild(balanceValue);
+                header.appendChild(balanceLine);
+                card.appendChild(header);
+
+                var cardContent = document.createElement("div");
+                cardContent.className = "customer-card-content";
+                card.appendChild(cardContent);
+
                 var removeButton = document.createElement("button");
                 removeButton.className = "customer-remove";
                 removeButton.type = "button";
                 removeButton.textContent = "Remove";
                 removeButton.setAttribute("aria-label", "Remove " + account.name + " account");
                 removeButton.dataset.accountId = account.id;
-                header.appendChild(removeButton);
-                card.appendChild(header);
-
-                var today = localToday();
-                var history = getAccountHistory(account, today);
-                var balance = history.length ? history[history.length - 1].balance : 0;
-                var balanceCents = Math.round(balance * 100);
-                account.invoices.forEach(function (invoice) {
-                    var state = getInvoiceSettlementState(account, invoice, today);
-                    if (state) balanceCents += Math.round(state.accruedInterest * 100);
-                });
-                balance = balanceCents / 100;
-                var balanceLabel = balance === 0 ? "Settled" : balance > 0
-                    ? (account.type === "customer" ? "Customer owes you" : "You owe vendor")
-                    : (account.type === "customer" ? "Customer credit" : "Vendor credit");
-                var balanceLine = document.createElement("p");
-                balanceLine.className = "account-balance" + (balance < 0 ? " credit" : "");
-                balanceLine.textContent = balanceLabel + ": ";
-                var balanceValue = document.createElement("strong");
-                balanceValue.textContent = formatRupees(Math.abs(balance));
-                balanceLine.appendChild(balanceValue);
-                card.appendChild(balanceLine);
+                cardContent.appendChild(removeButton);
 
                 if (account.phone) {
                     var phone = document.createElement("p");
                     phone.className = "customer-phone";
                     phone.textContent = account.phone;
-                    card.appendChild(phone);
+                    cardContent.appendChild(phone);
                 }
 
                 if (account.notes) {
                     var notes = document.createElement("p");
                     notes.className = "customer-notes";
                     notes.textContent = account.notes;
-                    card.appendChild(notes);
+                    cardContent.appendChild(notes);
                 }
 
                 var invoiceList = document.createElement("div");
@@ -1410,7 +1559,7 @@
                     invoiceCard.appendChild(printButton);
                     invoiceList.appendChild(invoiceCard);
                 });
-                if (account.invoices.length) card.appendChild(invoiceList);
+                if (account.invoices.length) cardContent.appendChild(invoiceList);
 
                 var invoiceForm = document.createElement("form");
                 invoiceForm.className = "account-entry-form";
@@ -1456,7 +1605,7 @@
                 createInvoiceButton.type = "submit";
                 createInvoiceButton.textContent = "Create invoice";
                 invoiceForm.appendChild(createInvoiceButton);
-                card.appendChild(invoiceForm);
+                cardContent.appendChild(invoiceForm);
 
                 var paymentForm = document.createElement("form");
                 paymentForm.className = "account-entry-form";
@@ -1538,7 +1687,7 @@
                 addPaymentButton.type = "submit";
                 addPaymentButton.textContent = account.type === "customer" ? "Record payment received" : "Record payment made";
                 paymentForm.appendChild(addPaymentButton);
-                card.appendChild(paymentForm);
+                cardContent.appendChild(paymentForm);
 
                 var ledger = document.createElement("ul");
                 ledger.className = "account-ledger";
@@ -1579,11 +1728,17 @@
                     row.appendChild(rowBottom);
                     ledger.appendChild(row);
                 });
-                if (history.length) card.appendChild(ledger);
+                if (history.length) cardContent.appendChild(ledger);
 
                 customerList.appendChild(card);
             });
         }
+
+        accountSelect.addEventListener("change", function () {
+            selectedAccountId = accountSelect.value;
+            renderAccounts();
+            showBookMessage("", false);
+        });
 
         try {
             var storedAccounts = window.localStorage.getItem(accountStorageKey);
@@ -1636,6 +1791,7 @@
             var updatedAccounts = accounts.concat([account]);
             if (storeAccounts(updatedAccounts)) {
                 accounts = updatedAccounts;
+                selectedAccountId = account.id;
                 renderAccounts();
                 customerForm.reset();
                 showBookMessage("Account saved in this browser.", false);
