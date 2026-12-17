@@ -141,22 +141,33 @@
         background: #f8fbfc;
     }
 
+    .account-total.receivable {
+        border-color: #9bd5bb;
+        background: #edfaf2;
+    }
+
+    .account-total.payable {
+        border-color: #efc09f;
+        background: #fff5ee;
+    }
+
     .account-total span {
         display: block;
-        color: #597985;
+        color: #405f6b;
         font-size: .76rem;
-        font-weight: 600;
+        font-weight: 700;
     }
 
     .account-total strong {
         display: block;
         margin-top: 6px;
         overflow-wrap: anywhere;
-        color: #234a5d;
-        font-size: 1.05rem;
+        color: #17653f;
+        font-size: 1.2rem;
+        font-weight: 800;
     }
 
-    .account-total.payable strong { color: #96552a; }
+    .account-total.payable strong { color: #a54720; }
 
     .katha-form {
         display: grid;
@@ -804,7 +815,7 @@
                 </div>
                 <p class="welcome-copy">Track what customers owe you and what you owe vendors.</p>
                 <section class="account-totals" aria-label="Outstanding account totals">
-                    <div class="account-total">
+                    <div class="account-total receivable">
                         <span>To receive from customers</span>
                         <strong id="dashboard-receivable">₹0.00</strong>
                     </div>
@@ -848,6 +859,9 @@
                 <p class="storage-note">Saved in this browser on this device only. Records are not encrypted, backed up, or shared; clearing browser site data removes them.</p>
                 <p class="book-message" id="book-message" role="alert" hidden></p>
                 <div class="katha-field account-picker" id="account-picker" hidden>
+                    <label for="account-search">Search customer or vendor</label>
+                    <input id="account-search" type="search" autocomplete="off"
+                           placeholder="Type a name to filter accounts">
                     <label for="account-select">Select customer or vendor</label>
                     <select id="account-select" aria-label="Select customer or vendor"></select>
                 </div>
@@ -1174,6 +1188,7 @@
         var customerList = document.getElementById("customer-list");
         var customerEmpty = document.getElementById("customer-empty");
         var accountPicker = document.getElementById("account-picker");
+        var accountSearch = document.getElementById("account-search");
         var accountSelect = document.getElementById("account-select");
         var customerCount = document.getElementById("customer-count");
         var customerSubmit = document.getElementById("customer-submit");
@@ -1363,7 +1378,6 @@
             customerList.textContent = "";
             accountSelect.textContent = "";
             customerCount.textContent = accounts.length + (accounts.length === 1 ? " account" : " accounts");
-            customerEmpty.hidden = accounts.length > 0;
             accountPicker.hidden = accounts.length === 0;
             var today = localToday();
             var receivableCents = 0;
@@ -1382,16 +1396,31 @@
                 formatRupees(payableCents / 100);
             if (accounts.length === 0) {
                 selectedAccountId = "";
+                customerEmpty.textContent = "No accounts saved yet.";
+                customerEmpty.hidden = false;
                 customerList.appendChild(customerEmpty);
                 return;
             }
 
-            if (!accounts.some(function (account) {
+            var searchTerm = accountSearch.value.trim().toLocaleLowerCase();
+            var visibleAccounts = accounts.filter(function (account) {
+                return account.name.toLocaleLowerCase().includes(searchTerm);
+            });
+            accountSelect.disabled = visibleAccounts.length === 0;
+            customerEmpty.hidden = visibleAccounts.length > 0;
+            if (visibleAccounts.length === 0) {
+                selectedAccountId = "";
+                customerEmpty.textContent = "No accounts match that name.";
+                customerList.appendChild(customerEmpty);
+                return;
+            }
+
+            if (!visibleAccounts.some(function (account) {
                 return account.id === selectedAccountId;
             })) {
-                selectedAccountId = accounts[0].id;
+                selectedAccountId = visibleAccounts[0].id;
             }
-            accounts.forEach(function (account) {
+            visibleAccounts.forEach(function (account) {
                 var option = document.createElement("option");
                 option.value = account.id;
                 option.textContent = account.name + (account.type === "customer"
@@ -1400,7 +1429,7 @@
                 accountSelect.appendChild(option);
             });
 
-            accounts.forEach(function (account) {
+            visibleAccounts.forEach(function (account) {
                 if (account.id !== selectedAccountId) return;
                 var card = document.createElement("details");
                 card.className = "customer-card";
@@ -1740,6 +1769,8 @@
             showBookMessage("", false);
         });
 
+        accountSearch.addEventListener("input", renderAccounts);
+
         try {
             var storedAccounts = window.localStorage.getItem(accountStorageKey);
             if (storedAccounts !== null) {
@@ -1792,6 +1823,7 @@
             if (storeAccounts(updatedAccounts)) {
                 accounts = updatedAccounts;
                 selectedAccountId = account.id;
+                accountSearch.value = "";
                 renderAccounts();
                 customerForm.reset();
                 showBookMessage("Account saved in this browser.", false);
