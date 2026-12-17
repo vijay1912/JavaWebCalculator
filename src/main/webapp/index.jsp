@@ -276,6 +276,18 @@
         font-size: .78rem;
     }
 
+    .account-entry-form label {
+        display: block;
+        margin-bottom: 5px;
+        color: #526c77;
+        font-size: .72rem;
+        font-weight: 600;
+    }
+
+    .account-entry-form .entry-field {
+        min-width: 0;
+    }
+
     .account-entry-form .entry-note {
         grid-column: 1 / -1;
     }
@@ -320,6 +332,67 @@
     .ledger-row-bottom { margin-top: 4px; color: #71858e; }
     .ledger-row-top span,
     .ledger-row-bottom span { overflow-wrap: anywhere; }
+
+    .invoice-list {
+        display: grid;
+        gap: 8px;
+        margin: 12px 0;
+    }
+
+    .invoice-card {
+        padding: 10px;
+        border: 1px solid #d5e5e8;
+        border-radius: 9px;
+        background: #edf6f7;
+    }
+
+    .invoice-heading,
+    .invoice-summary {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .invoice-heading strong { color: #234a5d; font-size: .78rem; }
+    .invoice-heading time { color: #71858e; font-size: .72rem; }
+    .invoice-description { margin: 6px 0; color: #355565; font-size: .78rem; overflow-wrap: anywhere; }
+    .invoice-summary { color: #526c77; font-size: .74rem; }
+
+    .invoice-print-button {
+        width: 100%;
+        min-height: 34px;
+        margin-top: 8px;
+        border: 1px solid #bfd4da;
+        border-radius: 7px;
+        color: var(--blue);
+        background: white;
+        font: inherit;
+        font-size: .76rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    #invoice-print-sheet { display: none; }
+
+    @media print {
+        body > *:not(#invoice-print-sheet) { display: none !important; }
+        #invoice-print-sheet {
+            display: block !important;
+            padding: 24px;
+            color: #111;
+            background: white;
+            font: 12pt Arial, Helvetica, sans-serif;
+        }
+
+        #invoice-print-sheet h1 { margin: 0 0 6px; font-size: 22pt; }
+        #invoice-print-sheet h2 { margin: 24px 0 8px; font-size: 14pt; }
+        #invoice-print-sheet p { margin: 5px 0; }
+        #invoice-print-sheet table { width: 100%; margin-top: 14px; border-collapse: collapse; }
+        #invoice-print-sheet th,
+        #invoice-print-sheet td { padding: 9px; border: 1px solid #aaa; text-align: left; }
+        #invoice-print-sheet .print-total { margin-top: 18px; text-align: right; }
+    }
 
     .customer-phone,
     .customer-notes {
@@ -582,7 +655,7 @@
                     <button class="katha-submit" id="customer-submit" type="submit">Add account</button>
                 </form>
 
-                <p class="storage-note">Add dated charges and payments to each account. Payments above the balance are kept as credit.</p>
+                <p class="storage-note">Create a sale invoice with an initial payment, then add later dated payments. Print invoices or save them as PDF.</p>
                 <p class="storage-note">Saved in this browser on this device only. Records are not encrypted, backed up, or shared; clearing browser site data removes them.</p>
                 <p class="book-message" id="book-message" role="alert" hidden></p>
                 <div class="customer-list" id="customer-list" aria-label="Saved customers" aria-live="polite">
@@ -663,6 +736,8 @@
         </section>
     </div>
 </main>
+
+<section id="invoice-print-sheet" aria-label="Printable invoice" hidden></section>
 
 <footer>VIHAN Calculator · Calculate with confidence</footer>
 
@@ -884,7 +959,8 @@
                 "<br><strong>Total amount:</strong> " + formatRupees(total);
         });
 
-        var accountStorageKey = "vihanKathaAccountsV2";
+        var accountStorageKey = "vihanKathaAccountsV3";
+        var previousAccountStorageKey = "vihanKathaAccountsV2";
         var legacyCustomerStorageKey = "vihanCalculatorCustomersV1";
         var customerForm = document.getElementById("customer-form");
         var customerList = document.getElementById("customer-list");
@@ -892,6 +968,7 @@
         var customerCount = document.getElementById("customer-count");
         var customerSubmit = document.getElementById("customer-submit");
         var bookMessage = document.getElementById("book-message");
+        var invoicePrintSheet = document.getElementById("invoice-print-sheet");
         var accounts = [];
 
         function showBookMessage(message, isError) {
@@ -920,8 +997,12 @@
                 throw new Error("A stored account type is invalid.");
             }
             var transactions = account.transactions === undefined ? [] : account.transactions;
+            var invoices = account.invoices === undefined ? [] : account.invoices;
             if (!Array.isArray(transactions)) {
                 throw new Error("Stored account entries are invalid.");
+            }
+            if (!Array.isArray(invoices)) {
+                throw new Error("Stored invoices are invalid.");
             }
             return {
                 id: account.id,
@@ -929,6 +1010,22 @@
                 name: account.name,
                 phone: typeof account.phone === "string" ? account.phone : "",
                 notes: typeof account.notes === "string" ? account.notes : "",
+                invoices: invoices.map(function (invoice) {
+                    if (!invoice || typeof invoice.id !== "string" ||
+                            typeof invoice.number !== "string" ||
+                            typeof invoice.description !== "string" ||
+                            !Number.isFinite(Number(invoice.amount)) || Number(invoice.amount) <= 0 ||
+                            !/^\d{4}-\d{2}-\d{2}$/.test(invoice.date)) {
+                        throw new Error("A stored invoice is invalid.");
+                    }
+                    return {
+                        id: invoice.id,
+                        number: invoice.number,
+                        description: invoice.description,
+                        amount: Number(invoice.amount),
+                        date: invoice.date
+                    };
+                }),
                 transactions: transactions.map(function (transaction) {
                     if (!transaction || typeof transaction.id !== "string" ||
                             (transaction.kind !== "charge" && transaction.kind !== "payment") ||
@@ -941,10 +1038,25 @@
                         kind: transaction.kind,
                         amount: Number(transaction.amount),
                         date: transaction.date,
-                        note: typeof transaction.note === "string" ? transaction.note : ""
+                        note: typeof transaction.note === "string" ? transaction.note : "",
+                        invoiceId: typeof transaction.invoiceId === "string" ? transaction.invoiceId : ""
                     };
                 })
             };
+        }
+
+        function getInvoicePayments(account, invoiceId) {
+            return account.transactions.filter(function (transaction) {
+                return transaction.kind === "payment" && transaction.invoiceId === invoiceId;
+            }).sort(function (left, right) {
+                return left.date.localeCompare(right.date) || left.id.localeCompare(right.id);
+            });
+        }
+
+        function getInvoicePaidAmount(account, invoiceId) {
+            return getInvoicePayments(account, invoiceId).reduce(function (total, payment) {
+                return total + Math.round(payment.amount * 100);
+            }, 0) / 100;
         }
 
         function getAccountHistory(account) {
@@ -1025,54 +1137,158 @@
                     card.appendChild(notes);
                 }
 
-                var entryForm = document.createElement("form");
-                entryForm.className = "account-entry-form";
-                entryForm.dataset.accountId = account.id;
+                var invoiceList = document.createElement("div");
+                invoiceList.className = "invoice-list";
+                account.invoices.slice().sort(function (left, right) {
+                    return right.date.localeCompare(left.date) || right.id.localeCompare(left.id);
+                }).forEach(function (invoice) {
+                    var invoiceCard = document.createElement("article");
+                    invoiceCard.className = "invoice-card";
 
-                var entryType = document.createElement("select");
-                entryType.name = "entryType";
-                entryType.setAttribute("aria-label", "Ledger entry type");
-                var chargeOption = document.createElement("option");
-                chargeOption.value = "charge";
-                chargeOption.textContent = account.type === "customer" ? "Add amount owed" : "Add amount to pay";
-                var paymentOption = document.createElement("option");
-                paymentOption.value = "payment";
-                paymentOption.textContent = account.type === "customer" ? "Payment received" : "Payment made";
-                entryType.appendChild(chargeOption);
-                entryType.appendChild(paymentOption);
-                entryForm.appendChild(entryType);
+                    var invoiceHeading = document.createElement("div");
+                    invoiceHeading.className = "invoice-heading";
+                    var invoiceNumber = document.createElement("strong");
+                    invoiceNumber.textContent = invoice.number;
+                    var invoiceDate = document.createElement("time");
+                    invoiceDate.dateTime = invoice.date;
+                    invoiceDate.textContent = invoice.date;
+                    invoiceHeading.appendChild(invoiceNumber);
+                    invoiceHeading.appendChild(invoiceDate);
+                    invoiceCard.appendChild(invoiceHeading);
 
-                var entryAmount = document.createElement("input");
-                entryAmount.name = "amount";
-                entryAmount.type = "number";
-                entryAmount.min = "0.01";
-                entryAmount.step = "0.01";
-                entryAmount.placeholder = "Amount (₹)";
-                entryAmount.setAttribute("aria-label", "Entry amount in rupees");
-                entryAmount.required = true;
-                entryForm.appendChild(entryAmount);
+                    var invoiceDescription = document.createElement("p");
+                    invoiceDescription.className = "invoice-description";
+                    invoiceDescription.textContent = invoice.description;
+                    invoiceCard.appendChild(invoiceDescription);
 
-                var entryDate = document.createElement("input");
-                entryDate.name = "date";
-                entryDate.type = "date";
-                entryDate.setAttribute("aria-label", "Entry date");
-                entryDate.required = true;
-                entryForm.appendChild(entryDate);
+                    var invoicePaid = getInvoicePaidAmount(account, invoice.id);
+                    var invoiceDue = Math.round((invoice.amount - invoicePaid) * 100) / 100;
+                    var invoiceSummary = document.createElement("div");
+                    invoiceSummary.className = "invoice-summary";
+                    var amountLabel = document.createElement("span");
+                    amountLabel.textContent = "Total " + formatRupees(invoice.amount) +
+                        " · Paid " + formatRupees(invoicePaid);
+                    var dueLabel = document.createElement("strong");
+                    dueLabel.textContent = invoiceDue < 0
+                        ? "Credit " + formatRupees(Math.abs(invoiceDue))
+                        : "Due " + formatRupees(invoiceDue);
+                    invoiceSummary.appendChild(amountLabel);
+                    invoiceSummary.appendChild(dueLabel);
+                    invoiceCard.appendChild(invoiceSummary);
 
-                var entryNote = document.createElement("input");
-                entryNote.name = "note";
-                entryNote.type = "text";
-                entryNote.maxLength = 120;
-                entryNote.placeholder = "Description (optional)";
-                entryNote.className = "entry-note";
-                entryNote.setAttribute("aria-label", "Entry description, optional");
-                entryForm.appendChild(entryNote);
+                    var printButton = document.createElement("button");
+                    printButton.className = "invoice-print-button";
+                    printButton.type = "button";
+                    printButton.textContent = "Print / Save invoice as PDF";
+                    printButton.dataset.printInvoice = invoice.id;
+                    invoiceCard.appendChild(printButton);
+                    invoiceList.appendChild(invoiceCard);
+                });
+                if (account.invoices.length) card.appendChild(invoiceList);
 
-                var addEntry = document.createElement("button");
-                addEntry.type = "submit";
-                addEntry.textContent = "Add ledger entry";
-                entryForm.appendChild(addEntry);
-                card.appendChild(entryForm);
+                var invoiceForm = document.createElement("form");
+                invoiceForm.className = "account-entry-form";
+                invoiceForm.dataset.invoiceForm = account.id;
+
+                function addInvoiceField(labelText, name, type, placeholder, required) {
+                    var field = document.createElement("div");
+                    field.className = "entry-field";
+                    var label = document.createElement("label");
+                    label.textContent = labelText;
+                    var input = document.createElement("input");
+                    input.name = name;
+                    input.type = type;
+                    if (type === "number") {
+                        input.min = "0";
+                        input.step = "0.01";
+                    }
+                    if (placeholder) input.placeholder = placeholder;
+                    if (required) input.required = true;
+                    label.htmlFor = account.id + "-" + name;
+                    input.id = label.htmlFor;
+                    field.appendChild(label);
+                    field.appendChild(input);
+                    invoiceForm.appendChild(field);
+                    return input;
+                }
+
+                var invoiceDescriptionInput = addInvoiceField(
+                    account.type === "customer" ? "Sale / product details" : "Purchase / product details",
+                    "description", "text", "Bulk product description", true);
+                invoiceDescriptionInput.maxLength = 160;
+                var invoiceAmountInput = addInvoiceField("Invoice total (₹)", "amount", "number", "100000", true);
+                invoiceAmountInput.min = "0.01";
+                var invoiceDateInput = addInvoiceField("Invoice date", "date", "date", "", true);
+                var initialPaymentInput = addInvoiceField("Paid now (₹)", "initialPayment", "number", "0", false);
+                initialPaymentInput.min = "0";
+                var paymentDateInput = addInvoiceField("Payment date", "paymentDate", "date", "", false);
+                paymentDateInput.className = "entry-note";
+
+                var createInvoiceButton = document.createElement("button");
+                createInvoiceButton.type = "submit";
+                createInvoiceButton.textContent = "Create invoice";
+                invoiceForm.appendChild(createInvoiceButton);
+                card.appendChild(invoiceForm);
+
+                var paymentForm = document.createElement("form");
+                paymentForm.className = "account-entry-form";
+                paymentForm.dataset.paymentForm = account.id;
+
+                var paymentInvoiceField = document.createElement("div");
+                paymentInvoiceField.className = "entry-field entry-note";
+                var paymentInvoiceLabel = document.createElement("label");
+                paymentInvoiceLabel.textContent = "Apply payment to invoice";
+                var paymentInvoiceSelect = document.createElement("select");
+                paymentInvoiceSelect.name = "invoiceId";
+                paymentInvoiceSelect.setAttribute("aria-label", "Invoice for this payment");
+                var unallocatedOption = document.createElement("option");
+                unallocatedOption.value = "";
+                unallocatedOption.textContent = "Unallocated / account credit";
+                paymentInvoiceSelect.appendChild(unallocatedOption);
+                account.invoices.forEach(function (invoice) {
+                    var option = document.createElement("option");
+                    option.value = invoice.id;
+                    option.textContent = invoice.number + " · due " +
+                        formatRupees(Math.max(0, invoice.amount - getInvoicePaidAmount(account, invoice.id)));
+                    paymentInvoiceSelect.appendChild(option);
+                });
+                paymentInvoiceLabel.htmlFor = account.id + "-payment-invoice";
+                paymentInvoiceSelect.id = paymentInvoiceLabel.htmlFor;
+                paymentInvoiceField.appendChild(paymentInvoiceLabel);
+                paymentInvoiceField.appendChild(paymentInvoiceSelect);
+                paymentForm.appendChild(paymentInvoiceField);
+
+                var paymentAmountInput = document.createElement("input");
+                paymentAmountInput.name = "amount";
+                paymentAmountInput.type = "number";
+                paymentAmountInput.min = "0.01";
+                paymentAmountInput.step = "0.01";
+                paymentAmountInput.placeholder = "Payment (₹)";
+                paymentAmountInput.setAttribute("aria-label", "Payment amount in rupees");
+                paymentAmountInput.required = true;
+                paymentForm.appendChild(paymentAmountInput);
+
+                var paymentDateInput = document.createElement("input");
+                paymentDateInput.name = "date";
+                paymentDateInput.type = "date";
+                paymentDateInput.setAttribute("aria-label", "Payment date");
+                paymentDateInput.required = true;
+                paymentForm.appendChild(paymentDateInput);
+
+                var paymentNoteInput = document.createElement("input");
+                paymentNoteInput.name = "note";
+                paymentNoteInput.type = "text";
+                paymentNoteInput.maxLength = 120;
+                paymentNoteInput.placeholder = "Payment note (optional)";
+                paymentNoteInput.className = "entry-note";
+                paymentNoteInput.setAttribute("aria-label", "Payment note, optional");
+                paymentForm.appendChild(paymentNoteInput);
+
+                var addPaymentButton = document.createElement("button");
+                addPaymentButton.type = "submit";
+                addPaymentButton.textContent = account.type === "customer" ? "Record payment received" : "Record payment made";
+                paymentForm.appendChild(addPaymentButton);
+                card.appendChild(paymentForm);
 
                 var ledger = document.createElement("ul");
                 ledger.className = "account-ledger";
@@ -1083,9 +1299,16 @@
                     var rowTop = document.createElement("div");
                     rowTop.className = "ledger-row-top";
                     var description = document.createElement("span");
-                    description.textContent = item.transaction.kind === "charge"
-                        ? (account.type === "customer" ? "Amount owed added" : "Amount owed to vendor added")
-                        : (account.type === "customer" ? "Payment received" : "Payment made");
+                    var linkedInvoice = account.invoices.find(function (invoice) {
+                        return invoice.id === item.transaction.invoiceId;
+                    });
+                    description.textContent = linkedInvoice
+                        ? (item.transaction.kind === "charge"
+                            ? linkedInvoice.number + " · " + linkedInvoice.description
+                            : (account.type === "customer" ? "Payment received · " : "Payment made · ") + linkedInvoice.number)
+                        : (item.transaction.kind === "charge"
+                            ? (account.type === "customer" ? "Amount owed added" : "Amount owed to vendor added")
+                            : (account.type === "customer" ? "Payment received" : "Payment made"));
                     if (item.transaction.note) description.textContent += " · " + item.transaction.note;
                     var date = document.createElement("span");
                     date.textContent = item.transaction.date;
@@ -1119,8 +1342,14 @@
                 if (!Array.isArray(parsedAccounts)) throw new Error("Stored accounts are not a list.");
                 accounts = parsedAccounts.map(normalizeAccount);
             } else {
+                var previousAccounts = window.localStorage.getItem(previousAccountStorageKey);
                 var legacyCustomers = window.localStorage.getItem(legacyCustomerStorageKey);
-                if (legacyCustomers !== null) {
+                if (previousAccounts !== null) {
+                    var parsedPreviousAccounts = JSON.parse(previousAccounts);
+                    if (!Array.isArray(parsedPreviousAccounts)) throw new Error("Stored accounts are not a list.");
+                    accounts = parsedPreviousAccounts.map(normalizeAccount);
+                    if (!storeAccounts(accounts)) throw new Error("Could not migrate saved accounts.");
+                } else if (legacyCustomers !== null) {
                     var parsedCustomers = JSON.parse(legacyCustomers);
                     if (!Array.isArray(parsedCustomers)) throw new Error("Stored customers are not a list.");
                     accounts = parsedCustomers.map(normalizeAccount);
@@ -1148,6 +1377,7 @@
                 name: name,
                 phone: document.getElementById("customer-phone").value.trim(),
                 notes: document.getElementById("customer-notes").value.trim(),
+                invoices: [],
                 transactions: []
             };
             var updatedAccounts = accounts.concat([account]);
@@ -1160,33 +1390,89 @@
             }
         });
 
+        function createRecordId(prefix) {
+            return prefix + "-" + Date.now().toString() + "-" + Math.random().toString(36).slice(2, 8);
+        }
+
         customerList.addEventListener("submit", function (event) {
-            var form = event.target.closest("form[data-account-id]");
+            var invoiceForm = event.target.closest("form[data-invoice-form]");
+            var paymentForm = event.target.closest("form[data-payment-form]");
+            var form = invoiceForm || paymentForm;
             if (!form) return;
             event.preventDefault();
 
             var account = accounts.find(function (record) {
-                return record.id === form.dataset.accountId;
+                return record.id === (invoiceForm ? invoiceForm.dataset.invoiceForm : paymentForm.dataset.paymentForm);
             });
             if (!account) {
                 showBookMessage("Could not find this account. Reload the page and try again.", true);
                 return;
             }
 
-            var amount = Number(form.querySelector('[name="amount"]').value);
-            var date = form.querySelector('[name="date"]').value;
-            if (!Number.isFinite(amount) || amount <= 0 || !date) {
-                showBookMessage("Enter a positive amount and the entry date.", true);
-                return;
+            var invoice;
+            var transactionsToAdd;
+            if (invoiceForm) {
+                var description = form.querySelector('[name="description"]').value.trim();
+                var amount = Number(form.querySelector('[name="amount"]').value);
+                var invoiceDate = form.querySelector('[name="date"]').value;
+                var initialPayment = Number(form.querySelector('[name="initialPayment"]').value || 0);
+                var initialPaymentDate = form.querySelector('[name="paymentDate"]').value || invoiceDate;
+                if (!description || !Number.isFinite(amount) || amount <= 0 ||
+                        !Number.isFinite(initialPayment) || initialPayment < 0 || !invoiceDate) {
+                    showBookMessage("Enter an invoice description, a positive total, and the invoice date. Initial payment cannot be negative.", true);
+                    return;
+                }
+
+                var invoiceId = createRecordId("invoice");
+                invoice = {
+                    id: invoiceId,
+                    number: "VIH-" + Date.now().toString(),
+                    description: description,
+                    amount: Math.round(amount * 100) / 100,
+                    date: invoiceDate
+                };
+                transactionsToAdd = [{
+                    id: invoiceId + "-charge",
+                    kind: "charge",
+                    amount: invoice.amount,
+                    date: invoiceDate,
+                    note: description,
+                    invoiceId: invoiceId
+                }];
+                if (initialPayment > 0) {
+                    transactionsToAdd.push({
+                        id: invoiceId + "-initial-payment",
+                        kind: "payment",
+                        amount: Math.round(initialPayment * 100) / 100,
+                        date: initialPaymentDate,
+                        note: "Payment at sale",
+                        invoiceId: invoiceId
+                    });
+                }
+            } else {
+                var paymentAmount = Number(form.querySelector('[name="amount"]').value);
+                var paymentDate = form.querySelector('[name="date"]').value;
+                var paymentInvoiceId = form.querySelector('[name="invoiceId"]').value;
+                if (!Number.isFinite(paymentAmount) || paymentAmount <= 0 || !paymentDate) {
+                    showBookMessage("Enter a positive payment amount and the payment date.", true);
+                    return;
+                }
+                if (paymentInvoiceId && !account.invoices.some(function (record) {
+                    return record.id === paymentInvoiceId;
+                })) {
+                    showBookMessage("Choose a valid invoice for this payment.", true);
+                    return;
+                }
+                transactionsToAdd = [{
+                    id: createRecordId("payment"),
+                    kind: "payment",
+                    amount: Math.round(paymentAmount * 100) / 100,
+                    date: paymentDate,
+                    note: form.querySelector('[name="note"]').value.trim(),
+                    invoiceId: paymentInvoiceId
+                }];
             }
 
-            var transaction = {
-                id: Date.now().toString() + "-" + Math.random().toString(36).slice(2, 8),
-                kind: form.querySelector('[name="entryType"]').value,
-                amount: Math.round(amount * 100) / 100,
-                date: date,
-                note: form.querySelector('[name="note"]').value.trim()
-            };
             var updatedAccounts = accounts.map(function (record) {
                 if (record.id !== account.id) return record;
                 return {
@@ -1195,18 +1481,118 @@
                     name: record.name,
                     phone: record.phone,
                     notes: record.notes,
-                    transactions: record.transactions.concat([transaction])
+                    invoices: invoice ? record.invoices.concat([invoice]) : record.invoices,
+                    transactions: record.transactions.concat(transactionsToAdd)
                 };
             });
             if (storeAccounts(updatedAccounts)) {
                 accounts = updatedAccounts;
                 renderAccounts();
-                showBookMessage("Ledger entry saved.", false);
-                appLogger.info("Katha Book ledger entry saved.");
+                showBookMessage(invoice ? "Invoice saved to the account." : "Payment recorded.", false);
+                appLogger.info(invoice ? "Katha Book invoice saved." : "Katha Book payment recorded.");
             }
         });
 
+        function appendPrintText(parent, tagName, text, className) {
+            var element = document.createElement(tagName);
+            element.textContent = text;
+            if (className) element.className = className;
+            parent.appendChild(element);
+            return element;
+        }
+
+        function renderPrintableInvoice(account, invoice) {
+            invoicePrintSheet.textContent = "";
+            appendPrintText(invoicePrintSheet, "h1", "VIHAN Calculator");
+            appendPrintText(invoicePrintSheet, "p",
+                account.type === "customer" ? "SALES INVOICE" : "PURCHASE INVOICE");
+            appendPrintText(invoicePrintSheet, "p", "Invoice number: " + invoice.number);
+            appendPrintText(invoicePrintSheet, "p", "Invoice date: " + invoice.date);
+
+            appendPrintText(invoicePrintSheet, "h2",
+                account.type === "customer" ? "Customer" : "Vendor");
+            appendPrintText(invoicePrintSheet, "p", account.name);
+            if (account.phone) appendPrintText(invoicePrintSheet, "p", "Phone: " + account.phone);
+            if (account.notes) appendPrintText(invoicePrintSheet, "p", "Address / notes: " + account.notes);
+
+            var itemsTable = document.createElement("table");
+            var itemsHead = document.createElement("thead");
+            var itemsHeader = document.createElement("tr");
+            ["Description", "Amount"].forEach(function (heading) {
+                appendPrintText(itemsHeader, "th", heading);
+            });
+            itemsHead.appendChild(itemsHeader);
+            itemsTable.appendChild(itemsHead);
+            var itemsBody = document.createElement("tbody");
+            var itemRow = document.createElement("tr");
+            appendPrintText(itemRow, "td", invoice.description);
+            appendPrintText(itemRow, "td", formatRupees(invoice.amount));
+            itemsBody.appendChild(itemRow);
+            itemsTable.appendChild(itemsBody);
+            invoicePrintSheet.appendChild(itemsTable);
+
+            var payments = getInvoicePayments(account, invoice.id);
+            appendPrintText(invoicePrintSheet, "h2", "Payment history");
+            if (payments.length) {
+                var paymentTable = document.createElement("table");
+                var paymentHead = document.createElement("thead");
+                var paymentHeader = document.createElement("tr");
+                ["Date", "Payment details", "Amount"].forEach(function (heading) {
+                    appendPrintText(paymentHeader, "th", heading);
+                });
+                paymentHead.appendChild(paymentHeader);
+                paymentTable.appendChild(paymentHead);
+                var paymentBody = document.createElement("tbody");
+                payments.forEach(function (payment) {
+                    var row = document.createElement("tr");
+                    appendPrintText(row, "td", payment.date);
+                    appendPrintText(row, "td", payment.note || "Payment");
+                    appendPrintText(row, "td", formatRupees(payment.amount));
+                    paymentBody.appendChild(row);
+                });
+                paymentTable.appendChild(paymentBody);
+                invoicePrintSheet.appendChild(paymentTable);
+            } else {
+                appendPrintText(invoicePrintSheet, "p", "No payments recorded yet.");
+            }
+
+            var paid = getInvoicePaidAmount(account, invoice.id);
+            var due = Math.round((invoice.amount - paid) * 100) / 100;
+            var total = document.createElement("div");
+            total.className = "print-total";
+            appendPrintText(total, "p", "Invoice total: " + formatRupees(invoice.amount));
+            appendPrintText(total, "p", "Total paid: " + formatRupees(paid));
+            appendPrintText(total, "p", due < 0
+                ? "Credit balance: " + formatRupees(Math.abs(due))
+                : "Balance due: " + formatRupees(due));
+            invoicePrintSheet.appendChild(total);
+            appendPrintText(invoicePrintSheet, "p", "Generated from VIHAN Calculator Katha Book.");
+        }
+
         customerList.addEventListener("click", function (event) {
+            var printButton = event.target.closest("button[data-print-invoice]");
+            if (printButton) {
+                var printAccount = accounts.find(function (record) {
+                    return record.invoices.some(function (invoice) {
+                        return invoice.id === printButton.dataset.printInvoice;
+                    });
+                });
+                if (!printAccount) {
+                    showBookMessage("Could not find this invoice. Reload the page and try again.", true);
+                    return;
+                }
+                var printInvoice = printAccount.invoices.find(function (invoice) {
+                    return invoice.id === printButton.dataset.printInvoice;
+                });
+                renderPrintableInvoice(printAccount, printInvoice);
+                invoicePrintSheet.hidden = false;
+                window.onafterprint = function () {
+                    invoicePrintSheet.hidden = true;
+                };
+                window.print();
+                return;
+            }
+
             var button = event.target.closest("button[data-account-id]");
             if (!button) return;
 
