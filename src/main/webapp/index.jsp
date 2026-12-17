@@ -140,7 +140,8 @@
     }
 
     .katha-field input,
-    .katha-field textarea {
+    .katha-field textarea,
+    .katha-field select {
         width: 100%;
         min-height: 42px;
         padding: 9px 11px;
@@ -158,7 +159,8 @@
     }
 
     .katha-field input:focus,
-    .katha-field textarea:focus {
+    .katha-field textarea:focus,
+    .katha-field select:focus {
         outline: 3px solid #4d9dc455;
         outline-offset: 2px;
     }
@@ -232,6 +234,92 @@
         color: #234a5d;
         font-size: .9rem;
     }
+
+    .account-type {
+        display: inline-block;
+        margin-top: 5px;
+        padding: 3px 7px;
+        border-radius: 999px;
+        color: #355565;
+        background: #e3eff1;
+        font-size: .68rem;
+        font-weight: 700;
+    }
+
+    .account-balance {
+        margin: 10px 0;
+        color: #234a5d;
+        font-size: .84rem;
+    }
+
+    .account-balance strong { font-size: .95rem; }
+    .account-balance.credit { color: #26734d; }
+
+    .account-entry-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        padding-top: 10px;
+        border-top: 1px solid #e4edef;
+    }
+
+    .account-entry-form select,
+    .account-entry-form input {
+        min-width: 0;
+        min-height: 36px;
+        padding: 6px 8px;
+        border: 1px solid #cbdce0;
+        border-radius: 7px;
+        color: var(--ink);
+        background: white;
+        font: inherit;
+        font-size: .78rem;
+    }
+
+    .account-entry-form .entry-note {
+        grid-column: 1 / -1;
+    }
+
+    .account-entry-form button {
+        min-height: 36px;
+        border: 0;
+        border-radius: 7px;
+        color: white;
+        background: var(--blue);
+        font: inherit;
+        font-size: .78rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .account-ledger {
+        display: grid;
+        max-height: 170px;
+        gap: 6px;
+        margin: 9px 0 0;
+        overflow-y: auto;
+        list-style: none;
+        padding: 0;
+    }
+
+    .ledger-row {
+        padding: 7px 8px;
+        border-radius: 7px;
+        background: white;
+        font-size: .73rem;
+    }
+
+    .ledger-row-top,
+    .ledger-row-bottom {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .ledger-row-top { color: #355565; }
+    .ledger-row-bottom { margin-top: 4px; color: #71858e; }
+    .ledger-row-top span,
+    .ledger-row-bottom span { overflow-wrap: anywhere; }
 
     .customer-phone,
     .customer-notes {
@@ -461,16 +549,23 @@
             <div class="katha-book">
                 <div class="book-heading">
                     <div>
-                        <span class="eyebrow">CUSTOMER RECORDS</span>
+                        <span class="eyebrow">CUSTOMER &amp; VENDOR ACCOUNTS</span>
                         <h2 id="welcome-title">Katha Book</h2>
                     </div>
-                    <span class="book-count" id="customer-count" aria-live="polite">0 customers</span>
+                        <span class="book-count" id="customer-count" aria-live="polite">0 accounts</span>
                 </div>
-                <p class="welcome-copy">Keep a simple contact book for your customers.</p>
+                <p class="welcome-copy">Track what customers owe you and what you owe vendors.</p>
 
                 <form class="katha-form" id="customer-form">
+                        <div class="katha-field">
+                            <label for="account-type">Account type</label>
+                            <select id="account-type" name="accountType">
+                                <option value="customer">Customer — owes me</option>
+                                <option value="vendor">Vendor — I owe them</option>
+                            </select>
+                        </div>
                     <div class="katha-field">
-                        <label for="customer-name">Customer name</label>
+                            <label for="customer-name">Name</label>
                         <input id="customer-name" name="customerName" type="text"
                                maxlength="80" autocomplete="name" required>
                     </div>
@@ -484,13 +579,14 @@
                         <textarea id="customer-notes" name="customerNotes" maxlength="300"
                                   rows="2"></textarea>
                     </div>
-                    <button class="katha-submit" id="customer-submit" type="submit">Add customer</button>
+                    <button class="katha-submit" id="customer-submit" type="submit">Add account</button>
                 </form>
 
+                <p class="storage-note">Add dated charges and payments to each account. Payments above the balance are kept as credit.</p>
                 <p class="storage-note">Saved in this browser on this device only. Records are not encrypted, backed up, or shared; clearing browser site data removes them.</p>
                 <p class="book-message" id="book-message" role="alert" hidden></p>
                 <div class="customer-list" id="customer-list" aria-label="Saved customers" aria-live="polite">
-                    <p class="customer-empty" id="customer-empty">No customers saved yet.</p>
+                    <p class="customer-empty" id="customer-empty">No accounts saved yet.</p>
                 </div>
             </div>
         </section>
@@ -788,14 +884,15 @@
                 "<br><strong>Total amount:</strong> " + formatRupees(total);
         });
 
-        var customerStorageKey = "vihanCalculatorCustomersV1";
+        var accountStorageKey = "vihanKathaAccountsV2";
+        var legacyCustomerStorageKey = "vihanCalculatorCustomersV1";
         var customerForm = document.getElementById("customer-form");
         var customerList = document.getElementById("customer-list");
         var customerEmpty = document.getElementById("customer-empty");
         var customerCount = document.getElementById("customer-count");
         var customerSubmit = document.getElementById("customer-submit");
         var bookMessage = document.getElementById("book-message");
-        var customers = [];
+        var accounts = [];
 
         function showBookMessage(message, isError) {
             bookMessage.textContent = message;
@@ -803,87 +900,237 @@
             bookMessage.classList.toggle("book-message-success", !isError);
         }
 
-        function renderCustomers() {
+        function storeAccounts(updatedAccounts) {
+            try {
+                window.localStorage.setItem(accountStorageKey, JSON.stringify(updatedAccounts));
+                return true;
+            } catch (error) {
+                appLogger.error("Unable to save Katha Book records in browser storage.");
+                showBookMessage("Could not save this account or entry. Check browser storage availability.", true);
+                return false;
+            }
+        }
+
+        function normalizeAccount(account) {
+            if (!account || typeof account.id !== "string" || typeof account.name !== "string") {
+                throw new Error("A stored account is invalid.");
+            }
+            var type = account.type || "customer";
+            if (type !== "customer" && type !== "vendor") {
+                throw new Error("A stored account type is invalid.");
+            }
+            var transactions = account.transactions === undefined ? [] : account.transactions;
+            if (!Array.isArray(transactions)) {
+                throw new Error("Stored account entries are invalid.");
+            }
+            return {
+                id: account.id,
+                type: type,
+                name: account.name,
+                phone: typeof account.phone === "string" ? account.phone : "",
+                notes: typeof account.notes === "string" ? account.notes : "",
+                transactions: transactions.map(function (transaction) {
+                    if (!transaction || typeof transaction.id !== "string" ||
+                            (transaction.kind !== "charge" && transaction.kind !== "payment") ||
+                            !Number.isFinite(Number(transaction.amount)) || Number(transaction.amount) <= 0 ||
+                            !/^\d{4}-\d{2}-\d{2}$/.test(transaction.date)) {
+                        throw new Error("A stored ledger entry is invalid.");
+                    }
+                    return {
+                        id: transaction.id,
+                        kind: transaction.kind,
+                        amount: Number(transaction.amount),
+                        date: transaction.date,
+                        note: typeof transaction.note === "string" ? transaction.note : ""
+                    };
+                })
+            };
+        }
+
+        function getAccountHistory(account) {
+            var balanceInCents = 0;
+            return account.transactions.slice().sort(function (left, right) {
+                return left.date.localeCompare(right.date) || left.id.localeCompare(right.id);
+            }).map(function (transaction) {
+                var amountInCents = Math.round(transaction.amount * 100);
+                balanceInCents += transaction.kind === "charge" ? amountInCents : -amountInCents;
+                return {
+                    transaction: transaction,
+                    balance: balanceInCents / 100
+                };
+            });
+        }
+
+        function renderAccounts() {
             customerList.textContent = "";
-            customerCount.textContent = customers.length + (customers.length === 1 ? " customer" : " customers");
-            customerEmpty.hidden = customers.length > 0;
-            if (customers.length === 0) {
+            customerCount.textContent = accounts.length + (accounts.length === 1 ? " account" : " accounts");
+            customerEmpty.hidden = accounts.length > 0;
+            if (accounts.length === 0) {
                 customerList.appendChild(customerEmpty);
                 return;
             }
 
-            customers.forEach(function (customer) {
+            accounts.forEach(function (account) {
                 var card = document.createElement("article");
                 card.className = "customer-card";
 
                 var header = document.createElement("div");
                 header.className = "customer-card-header";
 
+                var identity = document.createElement("div");
+                identity.className = "account-identity";
                 var name = document.createElement("h3");
-                name.textContent = customer.name;
-                header.appendChild(name);
+                name.textContent = account.name;
+                identity.appendChild(name);
+
+                var type = document.createElement("span");
+                type.className = "account-type";
+                type.textContent = account.type === "customer" ? "Customer · owes you" : "Vendor · you owe them";
+                identity.appendChild(type);
+                header.appendChild(identity);
 
                 var removeButton = document.createElement("button");
                 removeButton.className = "customer-remove";
                 removeButton.type = "button";
                 removeButton.textContent = "Remove";
-                removeButton.setAttribute("aria-label", "Remove " + customer.name);
-                removeButton.dataset.customerId = customer.id;
+                removeButton.setAttribute("aria-label", "Remove " + account.name + " account");
+                removeButton.dataset.accountId = account.id;
                 header.appendChild(removeButton);
                 card.appendChild(header);
 
-                if (customer.phone) {
+                var history = getAccountHistory(account);
+                var balance = history.length ? history[history.length - 1].balance : 0;
+                var balanceLabel = balance === 0 ? "Settled" : balance > 0
+                    ? (account.type === "customer" ? "Customer owes you" : "You owe vendor")
+                    : (account.type === "customer" ? "Customer credit" : "Vendor credit");
+                var balanceLine = document.createElement("p");
+                balanceLine.className = "account-balance" + (balance < 0 ? " credit" : "");
+                balanceLine.textContent = balanceLabel + ": ";
+                var balanceValue = document.createElement("strong");
+                balanceValue.textContent = formatRupees(Math.abs(balance));
+                balanceLine.appendChild(balanceValue);
+                card.appendChild(balanceLine);
+
+                if (account.phone) {
                     var phone = document.createElement("p");
                     phone.className = "customer-phone";
-                    phone.textContent = customer.phone;
+                    phone.textContent = account.phone;
                     card.appendChild(phone);
                 }
 
-                if (customer.notes) {
+                if (account.notes) {
                     var notes = document.createElement("p");
                     notes.className = "customer-notes";
-                    notes.textContent = customer.notes;
+                    notes.textContent = account.notes;
                     card.appendChild(notes);
                 }
+
+                var entryForm = document.createElement("form");
+                entryForm.className = "account-entry-form";
+                entryForm.dataset.accountId = account.id;
+
+                var entryType = document.createElement("select");
+                entryType.name = "entryType";
+                entryType.setAttribute("aria-label", "Ledger entry type");
+                var chargeOption = document.createElement("option");
+                chargeOption.value = "charge";
+                chargeOption.textContent = account.type === "customer" ? "Add amount owed" : "Add amount to pay";
+                var paymentOption = document.createElement("option");
+                paymentOption.value = "payment";
+                paymentOption.textContent = account.type === "customer" ? "Payment received" : "Payment made";
+                entryType.appendChild(chargeOption);
+                entryType.appendChild(paymentOption);
+                entryForm.appendChild(entryType);
+
+                var entryAmount = document.createElement("input");
+                entryAmount.name = "amount";
+                entryAmount.type = "number";
+                entryAmount.min = "0.01";
+                entryAmount.step = "0.01";
+                entryAmount.placeholder = "Amount (₹)";
+                entryAmount.setAttribute("aria-label", "Entry amount in rupees");
+                entryAmount.required = true;
+                entryForm.appendChild(entryAmount);
+
+                var entryDate = document.createElement("input");
+                entryDate.name = "date";
+                entryDate.type = "date";
+                entryDate.setAttribute("aria-label", "Entry date");
+                entryDate.required = true;
+                entryForm.appendChild(entryDate);
+
+                var entryNote = document.createElement("input");
+                entryNote.name = "note";
+                entryNote.type = "text";
+                entryNote.maxLength = 120;
+                entryNote.placeholder = "Description (optional)";
+                entryNote.className = "entry-note";
+                entryNote.setAttribute("aria-label", "Entry description, optional");
+                entryForm.appendChild(entryNote);
+
+                var addEntry = document.createElement("button");
+                addEntry.type = "submit";
+                addEntry.textContent = "Add ledger entry";
+                entryForm.appendChild(addEntry);
+                card.appendChild(entryForm);
+
+                var ledger = document.createElement("ul");
+                ledger.className = "account-ledger";
+                history.slice().reverse().forEach(function (item) {
+                    var row = document.createElement("li");
+                    row.className = "ledger-row";
+
+                    var rowTop = document.createElement("div");
+                    rowTop.className = "ledger-row-top";
+                    var description = document.createElement("span");
+                    description.textContent = item.transaction.kind === "charge"
+                        ? (account.type === "customer" ? "Amount owed added" : "Amount owed to vendor added")
+                        : (account.type === "customer" ? "Payment received" : "Payment made");
+                    if (item.transaction.note) description.textContent += " · " + item.transaction.note;
+                    var date = document.createElement("span");
+                    date.textContent = item.transaction.date;
+                    rowTop.appendChild(description);
+                    rowTop.appendChild(date);
+                    row.appendChild(rowTop);
+
+                    var rowBottom = document.createElement("div");
+                    rowBottom.className = "ledger-row-bottom";
+                    var change = document.createElement("span");
+                    change.textContent = (item.transaction.kind === "charge" ? "+" : "−") +
+                        formatRupees(item.transaction.amount);
+                    var runningBalance = document.createElement("span");
+                    runningBalance.textContent = (item.balance < 0 ? "Credit " : "Balance ") +
+                        formatRupees(Math.abs(item.balance));
+                    rowBottom.appendChild(change);
+                    rowBottom.appendChild(runningBalance);
+                    row.appendChild(rowBottom);
+                    ledger.appendChild(row);
+                });
+                if (history.length) card.appendChild(ledger);
 
                 customerList.appendChild(card);
             });
         }
 
-        function storeCustomers(updatedCustomers) {
-            try {
-                window.localStorage.setItem(customerStorageKey, JSON.stringify(updatedCustomers));
-                return true;
-            } catch (error) {
-                appLogger.error("Unable to save customer records in browser storage.");
-                showBookMessage("Could not save this customer. Check browser storage availability.", true);
-                return false;
-            }
-        }
-
         try {
-            var storedCustomers = window.localStorage.getItem(customerStorageKey);
-            if (storedCustomers) {
-                var parsedCustomers = JSON.parse(storedCustomers);
-                if (!Array.isArray(parsedCustomers)) {
-                    throw new Error("Stored customer records are not a list.");
+            var storedAccounts = window.localStorage.getItem(accountStorageKey);
+            if (storedAccounts !== null) {
+                var parsedAccounts = JSON.parse(storedAccounts);
+                if (!Array.isArray(parsedAccounts)) throw new Error("Stored accounts are not a list.");
+                accounts = parsedAccounts.map(normalizeAccount);
+            } else {
+                var legacyCustomers = window.localStorage.getItem(legacyCustomerStorageKey);
+                if (legacyCustomers !== null) {
+                    var parsedCustomers = JSON.parse(legacyCustomers);
+                    if (!Array.isArray(parsedCustomers)) throw new Error("Stored customers are not a list.");
+                    accounts = parsedCustomers.map(normalizeAccount);
+                    if (!storeAccounts(accounts)) throw new Error("Could not migrate saved customers.");
                 }
-                customers = parsedCustomers.map(function (customer) {
-                    if (!customer || typeof customer.id !== "string" || typeof customer.name !== "string") {
-                        throw new Error("A stored customer record is invalid.");
-                    }
-                    return {
-                        id: customer.id,
-                        name: customer.name,
-                        phone: typeof customer.phone === "string" ? customer.phone : "",
-                        notes: typeof customer.notes === "string" ? customer.notes : ""
-                    };
-                });
             }
-            renderCustomers();
+            renderAccounts();
         } catch (error) {
-            appLogger.error("Unable to load customer records from browser storage.");
-            showBookMessage("Could not load saved customers. Browser storage may be unavailable or corrupted.", true);
+            appLogger.error("Unable to load Katha Book records from browser storage.");
+            showBookMessage("Could not load saved accounts. Browser storage may be unavailable or corrupted.", true);
             customerSubmit.disabled = true;
         }
 
@@ -891,43 +1138,91 @@
             event.preventDefault();
             var name = document.getElementById("customer-name").value.trim();
             if (!name) {
-                showBookMessage("Enter a customer name.", true);
+                showBookMessage("Enter a customer or vendor name.", true);
                 return;
             }
 
-            var customer = {
+            var account = {
                 id: Date.now().toString() + "-" + Math.random().toString(36).slice(2, 8),
+                type: document.getElementById("account-type").value,
                 name: name,
                 phone: document.getElementById("customer-phone").value.trim(),
-                notes: document.getElementById("customer-notes").value.trim()
+                notes: document.getElementById("customer-notes").value.trim(),
+                transactions: []
             };
-            var updatedCustomers = customers.concat([customer]);
-            if (storeCustomers(updatedCustomers)) {
-                customers = updatedCustomers;
-                renderCustomers();
+            var updatedAccounts = accounts.concat([account]);
+            if (storeAccounts(updatedAccounts)) {
+                accounts = updatedAccounts;
+                renderAccounts();
                 customerForm.reset();
-                showBookMessage("Customer saved in this browser.", false);
-                appLogger.info("Customer record saved.");
+                showBookMessage("Account saved in this browser.", false);
+                appLogger.info("Katha Book account saved.");
+            }
+        });
+
+        customerList.addEventListener("submit", function (event) {
+            var form = event.target.closest("form[data-account-id]");
+            if (!form) return;
+            event.preventDefault();
+
+            var account = accounts.find(function (record) {
+                return record.id === form.dataset.accountId;
+            });
+            if (!account) {
+                showBookMessage("Could not find this account. Reload the page and try again.", true);
+                return;
+            }
+
+            var amount = Number(form.querySelector('[name="amount"]').value);
+            var date = form.querySelector('[name="date"]').value;
+            if (!Number.isFinite(amount) || amount <= 0 || !date) {
+                showBookMessage("Enter a positive amount and the entry date.", true);
+                return;
+            }
+
+            var transaction = {
+                id: Date.now().toString() + "-" + Math.random().toString(36).slice(2, 8),
+                kind: form.querySelector('[name="entryType"]').value,
+                amount: Math.round(amount * 100) / 100,
+                date: date,
+                note: form.querySelector('[name="note"]').value.trim()
+            };
+            var updatedAccounts = accounts.map(function (record) {
+                if (record.id !== account.id) return record;
+                return {
+                    id: record.id,
+                    type: record.type,
+                    name: record.name,
+                    phone: record.phone,
+                    notes: record.notes,
+                    transactions: record.transactions.concat([transaction])
+                };
+            });
+            if (storeAccounts(updatedAccounts)) {
+                accounts = updatedAccounts;
+                renderAccounts();
+                showBookMessage("Ledger entry saved.", false);
+                appLogger.info("Katha Book ledger entry saved.");
             }
         });
 
         customerList.addEventListener("click", function (event) {
-            var button = event.target.closest("button[data-customer-id]");
+            var button = event.target.closest("button[data-account-id]");
             if (!button) return;
 
-            var customer = customers.find(function (record) {
-                return record.id === button.dataset.customerId;
+            var account = accounts.find(function (record) {
+                return record.id === button.dataset.accountId;
             });
-            if (!customer || !window.confirm("Remove this customer from the Katha Book?")) return;
+            if (!account || !window.confirm("Remove this account and all its ledger entries?")) return;
 
-            var updatedCustomers = customers.filter(function (record) {
-                return record.id !== customer.id;
+            var updatedAccounts = accounts.filter(function (record) {
+                return record.id !== account.id;
             });
-            if (storeCustomers(updatedCustomers)) {
-                customers = updatedCustomers;
-                renderCustomers();
-                showBookMessage("Customer removed.", false);
-                appLogger.info("Customer record removed.");
+            if (storeAccounts(updatedAccounts)) {
+                accounts = updatedAccounts;
+                renderAccounts();
+                showBookMessage("Account removed.", false);
+                appLogger.info("Katha Book account removed.");
             }
         });
     }());
