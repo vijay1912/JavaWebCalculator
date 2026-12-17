@@ -31,10 +31,110 @@
     }
 
     .site-header {
+        position: relative;
         padding: 18px 20px;
         color: white;
         background: var(--blue-dark);
         text-align: center;
+    }
+
+    .site-header-tools {
+        position: absolute;
+        top: 50%;
+        right: 20px;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .site-datetime {
+        color: #dbe8eb;
+        font-size: .82rem;
+        white-space: nowrap;
+    }
+
+    .header-lock-button {
+        padding: 6px 10px;
+        border: 1px solid #ffffff66;
+        border-radius: 7px;
+        color: white;
+        background: transparent;
+        font: inherit;
+        font-size: .78rem;
+        cursor: pointer;
+    }
+
+    .header-lock-button:hover { background: #ffffff1a; }
+
+    .pin-gate {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #102b38ed;
+    }
+
+    .pin-gate[hidden] { display: none; }
+
+    .pin-card {
+        width: min(100%, 390px);
+        padding: 26px;
+        border-radius: 16px;
+        background: white;
+        box-shadow: 0 18px 55px #0005;
+    }
+
+    .pin-card h2 {
+        margin: 0 0 8px;
+        color: var(--blue-dark);
+    }
+
+    .pin-card p {
+        color: var(--muted);
+        font-size: .9rem;
+        line-height: 1.5;
+    }
+
+    .pin-card label {
+        display: block;
+        margin: 14px 0 6px;
+        color: #314f5d;
+        font-size: .84rem;
+        font-weight: 700;
+    }
+
+    .pin-card input {
+        width: 100%;
+        min-height: 46px;
+        padding: 10px 12px;
+        border: 1px solid #cbdce0;
+        border-radius: 8px;
+        font: inherit;
+        font-size: 1.1rem;
+        letter-spacing: .3em;
+        text-align: center;
+    }
+
+    .pin-card button[type="submit"] {
+        width: 100%;
+        min-height: 46px;
+        margin-top: 16px;
+        border: 0;
+        border-radius: 8px;
+        color: white;
+        background: var(--blue);
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .pin-message {
+        margin: 10px 0 0;
+        color: #a12e2e;
+        font-size: .84rem;
     }
 
     .site-header h1 {
@@ -795,14 +895,46 @@
         main { width: min(100% - 24px, 430px); margin: 22px auto; }
         .welcome h2 { font-size: 1.8rem; }
     }
+
+    @media (max-width: 600px) {
+        .site-header-tools {
+            position: static;
+            justify-content: center;
+            margin-top: 8px;
+            transform: none;
+        }
+    }
 </style>
 </head>
 <body>
 <header class="site-header">
     <h1>VIHAN Calculator</h1>
+    <div class="site-header-tools">
+        <time class="site-datetime" id="site-datetime"></time>
+        <button class="header-lock-button" id="lock-button" type="button" hidden>Lock</button>
+    </div>
 </header>
 
-<main>
+<div class="pin-gate" id="pin-gate" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+    <div class="pin-card">
+        <h2 id="pin-title">Set a 4-digit PIN</h2>
+        <p id="pin-description">Create a PIN to lock this browser view.</p>
+        <form id="pin-form" novalidate>
+            <label id="pin-label" for="pin-input">New PIN</label>
+            <input id="pin-input" name="pin" type="password" inputmode="numeric"
+                   autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" required>
+            <div id="pin-confirm-field">
+                <label for="pin-confirm">Confirm PIN</label>
+                <input id="pin-confirm" name="pinConfirm" type="password" inputmode="numeric"
+                       autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}">
+            </div>
+            <p class="pin-message" id="pin-message" role="alert" hidden></p>
+            <button type="submit" id="pin-submit">Save PIN</button>
+        </form>
+    </div>
+</div>
+
+<main id="app-main" inert>
     <div class="workspace">
         <section class="welcome" aria-labelledby="welcome-title">
             <div class="katha-book">
@@ -946,10 +1078,24 @@
 
 <section id="invoice-print-sheet" aria-label="Printable invoice" hidden></section>
 
-<footer>VIHAN Calculator · Calculate with confidence</footer>
+<footer id="app-footer" inert>VIHAN Calculator · Calculate with confidence</footer>
 
 <script>
     (function () {
+        var dateTimeDisplay = document.getElementById("site-datetime");
+
+        function updateDateTime() {
+            var now = new Date();
+            dateTimeDisplay.dateTime = now.toISOString();
+            dateTimeDisplay.textContent = new Intl.DateTimeFormat("en-IN", {
+                dateStyle: "medium",
+                timeStyle: "short"
+            }).format(now);
+        }
+
+        updateDateTime();
+        window.setInterval(updateDateTime, 60000);
+
         var appLogger = {
             info: function (message) {
                 console.info("[VIHAN Calculator] " + message);
@@ -964,6 +1110,152 @@
                 console.error("[VIHAN Calculator] " + message);
             }
         };
+
+        var pinStorageKey = "vihanCalculatorPinVerifierV1";
+        var pinGate = document.getElementById("pin-gate");
+        var pinForm = document.getElementById("pin-form");
+        var pinInput = document.getElementById("pin-input");
+        var pinConfirm = document.getElementById("pin-confirm");
+        var pinConfirmField = document.getElementById("pin-confirm-field");
+        var pinTitle = document.getElementById("pin-title");
+        var pinDescription = document.getElementById("pin-description");
+        var pinLabel = document.getElementById("pin-label");
+        var pinMessage = document.getElementById("pin-message");
+        var pinSubmit = document.getElementById("pin-submit");
+        var lockButton = document.getElementById("lock-button");
+        var appMain = document.getElementById("app-main");
+        var appFooter = document.getElementById("app-footer");
+        var pinRecord = null;
+        var pinSetupMode = false;
+
+        function showPinMessage(message) {
+            pinMessage.textContent = message;
+            pinMessage.hidden = !message;
+        }
+
+        function setPinMode(setupMode) {
+            pinSetupMode = setupMode;
+            pinTitle.textContent = setupMode ? "Set a 4-digit PIN" : "Enter your PIN";
+            pinDescription.textContent = setupMode
+                ? "Create a PIN to lock this browser view. It does not encrypt saved data."
+                : "Enter your 4-digit PIN. Saved records remain in this browser and are not encrypted.";
+            pinLabel.textContent = setupMode ? "New PIN" : "4-digit PIN";
+            pinConfirmField.hidden = !setupMode;
+            pinConfirm.required = setupMode;
+            pinSubmit.textContent = setupMode ? "Save PIN" : "Unlock";
+            pinInput.value = "";
+            pinConfirm.value = "";
+            showPinMessage("");
+            pinGate.hidden = false;
+            lockButton.hidden = true;
+            appMain.inert = true;
+            appFooter.inert = true;
+            pinInput.focus();
+        }
+
+        function derivePinVerifier(pin, saltHex) {
+            var salt = new Uint8Array(saltHex.match(/.{2}/g).map(function (byte) {
+                return parseInt(byte, 16);
+            }));
+            return window.crypto.subtle.importKey(
+                "raw",
+                new TextEncoder().encode(pin),
+                "PBKDF2",
+                false,
+                ["deriveBits"]
+            ).then(function (key) {
+                return window.crypto.subtle.deriveBits({
+                    name: "PBKDF2",
+                    salt: salt,
+                    iterations: 120000,
+                    hash: "SHA-256"
+                }, key, 256);
+            }).then(function (bits) {
+                return Array.from(new Uint8Array(bits)).map(function (byte) {
+                    return byte.toString(16).padStart(2, "0");
+                }).join("");
+            });
+        }
+
+        try {
+            var savedPin = window.localStorage.getItem(pinStorageKey);
+            if (savedPin !== null) {
+                var parsedPin = JSON.parse(savedPin);
+                if (!parsedPin || !/^[a-f0-9]{32}$/.test(parsedPin.salt) ||
+                        !/^[a-f0-9]{64}$/.test(parsedPin.verifier)) {
+                    throw new Error("Stored PIN verification data is invalid.");
+                }
+                pinRecord = parsedPin;
+            }
+            if (!window.crypto || !window.crypto.subtle || typeof TextEncoder === "undefined") {
+                throw new Error("Secure browser cryptography is unavailable.");
+            }
+            lockButton.hidden = !pinRecord;
+            setPinMode(!pinRecord);
+        } catch (error) {
+            appLogger.error("Unable to initialize the browser PIN lock.");
+            setPinMode(!pinRecord);
+            pinInput.disabled = true;
+            pinConfirm.disabled = true;
+            pinSubmit.disabled = true;
+            showPinMessage("PIN setup or verification is unavailable. Check browser storage and use localhost or HTTPS.");
+        }
+
+        pinForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var pin = pinInput.value;
+            if (!/^\d{4}$/.test(pin)) {
+                showPinMessage("Enter exactly 4 digits.");
+                return;
+            }
+            if (pinSetupMode && pinConfirm.value !== pin) {
+                showPinMessage("The PIN entries do not match.");
+                pinConfirm.focus();
+                return;
+            }
+
+            pinSubmit.disabled = true;
+            var saltHex;
+            if (pinSetupMode) {
+                var salt = new Uint8Array(16);
+                window.crypto.getRandomValues(salt);
+                saltHex = Array.from(salt).map(function (byte) {
+                    return byte.toString(16).padStart(2, "0");
+                }).join("");
+            } else {
+                saltHex = pinRecord.salt;
+            }
+
+            derivePinVerifier(pin, saltHex).then(function (verifier) {
+                if (pinSetupMode) {
+                    var newRecord = { salt: saltHex, verifier: verifier };
+                    window.localStorage.setItem(pinStorageKey, JSON.stringify(newRecord));
+                    pinRecord = newRecord;
+                    lockButton.hidden = false;
+                    appLogger.info("Browser PIN lock configured.");
+                } else if (verifier !== pinRecord.verifier) {
+                    showPinMessage("Incorrect PIN. Try again.");
+                    pinInput.value = "";
+                    pinInput.focus();
+                    return;
+                }
+                pinGate.hidden = true;
+                appMain.inert = false;
+                appFooter.inert = false;
+                lockButton.hidden = false;
+                pinInput.value = "";
+                pinConfirm.value = "";
+            }).catch(function (error) {
+                appLogger.error("PIN verification or saving failed.");
+                showPinMessage("Could not verify or save the PIN. Check browser storage and try again.");
+            }).finally(function () {
+                pinSubmit.disabled = false;
+            });
+        });
+
+        lockButton.addEventListener("click", function () {
+            if (pinRecord) setPinMode(false);
+        });
 
         var tabs = document.querySelectorAll(".mode-tab");
         var panels = {
