@@ -446,6 +446,21 @@
 
 <script>
     (function () {
+        var appLogger = {
+            info: function (message) {
+                console.info("[VIHAN Calculator] " + message);
+            },
+            debug: function (message) {
+                console.debug("[VIHAN Calculator] " + message);
+            },
+            warn: function (message) {
+                console.warn("[VIHAN Calculator] " + message);
+            },
+            error: function (message) {
+                console.error("[VIHAN Calculator] " + message);
+            }
+        };
+
         var tabs = document.querySelectorAll(".mode-tab");
         var panels = {
             "standard-tab": document.getElementById("standard-panel"),
@@ -460,6 +475,7 @@
                 Object.keys(panels).forEach(function (id) {
                     panels[id].hidden = id !== tab.id;
                 });
+                appLogger.debug("Switched to " + (tab.id === "standard-tab" ? "standard" : "interest") + " calculator.");
             });
         });
 
@@ -500,6 +516,7 @@
             if (pendingOperator && !replaceCurrent) {
                 var result = calculate(storedValue, value, pendingOperator);
                 if (result === null || !Number.isFinite(result)) {
+                    appLogger.error("Standard calculation failed because the result is undefined or not finite.");
                     current = "Error";
                     storedValue = null;
                     pendingOperator = null;
@@ -547,6 +564,11 @@
             } else if (button.dataset.action === "equals" && pendingOperator) {
                 var result = calculate(storedValue, Number(current), pendingOperator);
                 current = result === null || !Number.isFinite(result) ? "Error" : formatNumber(result);
+                if (current === "Error") {
+                    appLogger.error("Standard calculation failed because the result is undefined or not finite.");
+                } else {
+                    appLogger.info("Standard calculation completed.");
+                }
                 storedValue = null;
                 pendingOperator = null;
                 replaceCurrent = true;
@@ -617,6 +639,7 @@
             if (!Number.isFinite(principal) || principal <= 0 ||
                     !Number.isFinite(interestRate) || interestRate < 0 ||
                     !fromDate || !toDate) {
+                appLogger.warn("Interest calculation rejected because required values are missing or invalid.");
                 resultBox.textContent = "Enter a principal, a non-negative interest value, and both dates.";
                 resultBox.classList.add("result-error");
                 return;
@@ -624,6 +647,7 @@
 
             var days = (localDateInUtc(toDate) - localDateInUtc(fromDate)) / 86400000;
             if (days < 0) {
+                appLogger.warn("Interest calculation rejected because the date range is reversed.");
                 resultBox.textContent = "The to date must be the same as or later than the from date.";
                 resultBox.classList.add("result-error");
                 return;
@@ -633,6 +657,7 @@
                 ? principal * interestRate / 100 * days / 360
                 : principal * interestRate / 100 * days / 30;
             var total = principal + interest;
+            appLogger.info("Interest calculation completed.");
             resultBox.innerHTML = "<strong>Interest:</strong> " + formatRupees(interest) +
                 "<br><strong>Total amount:</strong> " + formatRupees(total);
         });
