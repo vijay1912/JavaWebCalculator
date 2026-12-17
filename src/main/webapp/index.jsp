@@ -46,8 +46,8 @@
 
     main {
         display: flex;
-        width: min(100% - 48px, 1120px);
-        margin: 40px auto;
+        width: min(100% - 48px, 1380px);
+        margin: 30px auto;
         flex: 1;
         align-items: center;
     }
@@ -55,13 +55,13 @@
     .workspace {
         display: grid;
         width: 100%;
-        grid-template-columns: minmax(0, 1fr) minmax(380px, .95fr);
+        grid-template-columns: minmax(0, 1.3fr) minmax(380px, .8fr);
         align-items: center;
-        gap: clamp(36px, 6vw, 84px);
+        gap: clamp(24px, 3vw, 46px);
     }
 
     .welcome {
-        max-width: 500px;
+        max-width: none;
         padding: 18px 0;
     }
 
@@ -128,8 +128,13 @@
 
     .katha-form {
         display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: end;
         gap: 12px;
     }
+
+    .katha-form .katha-field:nth-child(4),
+    .katha-form .katha-submit { grid-column: 1 / -1; }
 
     .katha-field label {
         display: block;
@@ -257,7 +262,8 @@
 
     .account-entry-form {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        align-items: end;
         gap: 7px;
         padding-top: 10px;
         border-top: 1px solid #e4edef;
@@ -265,6 +271,7 @@
 
     .account-entry-form select,
     .account-entry-form input {
+        width: 100%;
         min-width: 0;
         min-height: 36px;
         padding: 6px 8px;
@@ -288,11 +295,16 @@
         min-width: 0;
     }
 
+    .account-entry-form .entry-description {
+        grid-column: span 2;
+    }
+
     .account-entry-form .entry-note {
         grid-column: 1 / -1;
     }
 
     .account-entry-form button {
+        grid-column: 1 / -1;
         min-height: 36px;
         border: 0;
         border-radius: 7px;
@@ -359,6 +371,70 @@
     .invoice-description { margin: 6px 0; color: #355565; font-size: .78rem; overflow-wrap: anywhere; }
     .invoice-summary { color: #526c77; font-size: .74rem; }
 
+    .invoice-balance {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+        margin-top: 9px;
+    }
+
+    .invoice-balance-item {
+        padding: 8px;
+        border-radius: 7px;
+        background: white;
+    }
+
+    .invoice-balance-item span {
+        display: block;
+        color: #71858e;
+        font-size: .68rem;
+    }
+
+    .invoice-balance-item strong {
+        display: block;
+        margin-top: 4px;
+        color: #234a5d;
+        font-size: .76rem;
+        overflow-wrap: anywhere;
+    }
+
+    .invoice-balance-form {
+        display: flex;
+        align-items: end;
+        gap: 7px;
+        margin-top: 8px;
+    }
+
+    .invoice-balance-form label {
+        display: block;
+        margin-bottom: 4px;
+        color: #526c77;
+        font-size: .7rem;
+        font-weight: 600;
+    }
+
+    .invoice-balance-form input {
+        min-height: 34px;
+        padding: 5px 7px;
+        border: 1px solid #cbdce0;
+        border-radius: 7px;
+        font: inherit;
+        font-size: .76rem;
+    }
+
+    .invoice-balance-form button {
+        min-height: 34px;
+        padding: 0 9px;
+        border: 0;
+        border-radius: 7px;
+        color: white;
+        background: var(--blue);
+        font: inherit;
+        font-size: .74rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
     .invoice-print-button {
         width: 100%;
         min-height: 34px;
@@ -379,19 +455,43 @@
         body > *:not(#invoice-print-sheet) { display: none !important; }
         #invoice-print-sheet {
             display: block !important;
-            padding: 24px;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 32px;
             color: #111;
             background: white;
             font: 12pt Arial, Helvetica, sans-serif;
         }
 
-        #invoice-print-sheet h1 { margin: 0 0 6px; font-size: 22pt; }
-        #invoice-print-sheet h2 { margin: 24px 0 8px; font-size: 14pt; }
+        #invoice-print-sheet h1 {
+            margin: 0 0 4px;
+            color: #17364a;
+            font-size: 24pt;
+        }
+        #invoice-print-sheet > p:first-of-type {
+            margin: 0 0 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #17364a;
+            color: #526c77;
+            font-size: 10pt;
+            font-weight: 700;
+            letter-spacing: .12em;
+        }
+        #invoice-print-sheet h2 { margin: 24px 0 8px; color: #17364a; font-size: 14pt; }
         #invoice-print-sheet p { margin: 5px 0; }
-        #invoice-print-sheet table { width: 100%; margin-top: 14px; border-collapse: collapse; }
+        #invoice-print-sheet table { width: 100%; margin-top: 10px; border-collapse: collapse; }
         #invoice-print-sheet th,
-        #invoice-print-sheet td { padding: 9px; border: 1px solid #aaa; text-align: left; }
+        #invoice-print-sheet td { padding: 9px; border: 1px solid #cbd4d8; text-align: left; }
+        #invoice-print-sheet th { color: #17364a; background: #edf4f5; }
         #invoice-print-sheet .print-total { margin-top: 18px; text-align: right; }
+        #invoice-print-sheet .print-total p { margin: 7px 0; }
+        #invoice-print-sheet .print-grand-total {
+            padding-top: 10px;
+            border-top: 2px solid #17364a;
+            color: #17364a;
+            font-size: 14pt;
+            font-weight: 700;
+        }
     }
 
     .customer-phone,
@@ -603,6 +703,8 @@
         .calculator-column { justify-self: center; }
         .panel, .katha-book { padding: 17px; }
         .key { min-height: 49px; }
+        .account-entry-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .account-entry-form .entry-description { grid-column: 1 / -1; }
     }
 
     @media (max-width: 420px) {
@@ -655,7 +757,8 @@
                     <button class="katha-submit" id="customer-submit" type="submit">Add account</button>
                 </form>
 
-                <p class="storage-note">Create a sale invoice with an initial payment, then add later dated payments. Print invoices or save them as PDF.</p>
+                <p class="storage-note">Default simple interest is ₹2 per ₹100 for each 30-day period on unpaid principal. Payments cover accrued interest first, then reduce principal.</p>
+                <p class="storage-note">Create an invoice with an initial payment, record later payments by date, and print or save invoices as PDF.</p>
                 <p class="storage-note">Saved in this browser on this device only. Records are not encrypted, backed up, or shared; clearing browser site data removes them.</p>
                 <p class="book-message" id="book-message" role="alert" hidden></p>
                 <div class="customer-list" id="customer-list" aria-label="Saved customers" aria-live="polite">
@@ -959,8 +1062,9 @@
                 "<br><strong>Total amount:</strong> " + formatRupees(total);
         });
 
-        var accountStorageKey = "vihanKathaAccountsV3";
-        var previousAccountStorageKey = "vihanKathaAccountsV2";
+        var accountStorageKey = "vihanKathaAccountsV4";
+        var previousAccountStorageKey = "vihanKathaAccountsV3";
+        var olderAccountStorageKey = "vihanKathaAccountsV2";
         var legacyCustomerStorageKey = "vihanCalculatorCustomersV1";
         var customerForm = document.getElementById("customer-form");
         var customerList = document.getElementById("customer-list");
@@ -1015,6 +1119,8 @@
                             typeof invoice.number !== "string" ||
                             typeof invoice.description !== "string" ||
                             !Number.isFinite(Number(invoice.amount)) || Number(invoice.amount) <= 0 ||
+                            !Number.isFinite(Number(invoice.interestRate === undefined ? 2 : invoice.interestRate)) ||
+                            Number(invoice.interestRate === undefined ? 2 : invoice.interestRate) < 0 ||
                             !/^\d{4}-\d{2}-\d{2}$/.test(invoice.date)) {
                         throw new Error("A stored invoice is invalid.");
                     }
@@ -1023,7 +1129,8 @@
                         number: invoice.number,
                         description: invoice.description,
                         amount: Number(invoice.amount),
-                        date: invoice.date
+                        date: invoice.date,
+                        interestRate: Number(invoice.interestRate === undefined ? 2 : invoice.interestRate)
                     };
                 }),
                 transactions: transactions.map(function (transaction) {
@@ -1053,15 +1160,75 @@
             });
         }
 
-        function getInvoicePaidAmount(account, invoiceId) {
-            return getInvoicePayments(account, invoiceId).reduce(function (total, payment) {
-                return total + Math.round(payment.amount * 100);
-            }, 0) / 100;
+        function getInvoiceSettlementState(account, invoice, throughDate) {
+            if (throughDate < invoice.date) {
+                return {
+                    principal: invoice.amount,
+                    interest: 0,
+                    accruedInterest: 0,
+                    credit: 0,
+                    totalDue: invoice.amount
+                };
+            }
+
+            var principalCents = Math.round(invoice.amount * 100);
+            var interestCents = 0;
+            var accruedInterestCents = 0;
+            var creditCents = 0;
+            var cursorDate = invoice.date;
+            var payments = getInvoicePayments(account, invoice.id);
+
+            for (var index = 0; index < payments.length; index += 1) {
+                var payment = payments[index];
+                if (payment.date < invoice.date) continue;
+                if (payment.date > throughDate) break;
+
+                var elapsedDays = (localDateInUtc(payment.date) - localDateInUtc(cursorDate)) / 86400000;
+                if (principalCents > 0 && elapsedDays > 0) {
+                    var accruedForPeriod = Math.round(principalCents * invoice.interestRate / 100 * elapsedDays / 30);
+                    accruedInterestCents += accruedForPeriod;
+                    interestCents += accruedForPeriod;
+                }
+                cursorDate = payment.date;
+
+                var remainingPaymentCents = Math.round(payment.amount * 100);
+                var interestPaidCents = Math.min(interestCents, remainingPaymentCents);
+                interestCents -= interestPaidCents;
+                remainingPaymentCents -= interestPaidCents;
+
+                var principalPaidCents = Math.min(principalCents, remainingPaymentCents);
+                principalCents -= principalPaidCents;
+                remainingPaymentCents -= principalPaidCents;
+                creditCents += remainingPaymentCents;
+            }
+
+            var remainingDays = (localDateInUtc(throughDate) - localDateInUtc(cursorDate)) / 86400000;
+            if (principalCents > 0 && remainingDays > 0) {
+                var accruedToDate = Math.round(principalCents * invoice.interestRate / 100 * remainingDays / 30);
+                accruedInterestCents += accruedToDate;
+                interestCents += accruedToDate;
+            }
+
+            return {
+                principal: principalCents / 100,
+                interest: interestCents / 100,
+                accruedInterest: accruedInterestCents / 100,
+                credit: creditCents / 100,
+                totalDue: (principalCents + interestCents - creditCents) / 100
+            };
         }
 
-        function getAccountHistory(account) {
+        function localToday() {
+            var today = new Date();
+            return today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") +
+                "-" + String(today.getDate()).padStart(2, "0");
+        }
+
+        function getAccountHistory(account, throughDate) {
             var balanceInCents = 0;
-            return account.transactions.slice().sort(function (left, right) {
+            return account.transactions.filter(function (transaction) {
+                return !throughDate || transaction.date <= throughDate;
+            }).slice().sort(function (left, right) {
                 return left.date.localeCompare(right.date) || left.id.localeCompare(right.id);
             }).map(function (transaction) {
                 var amountInCents = Math.round(transaction.amount * 100);
@@ -1110,8 +1277,15 @@
                 header.appendChild(removeButton);
                 card.appendChild(header);
 
-                var history = getAccountHistory(account);
+                var today = localToday();
+                var history = getAccountHistory(account, today);
                 var balance = history.length ? history[history.length - 1].balance : 0;
+                var balanceCents = Math.round(balance * 100);
+                account.invoices.forEach(function (invoice) {
+                    var state = getInvoiceSettlementState(account, invoice, today);
+                    if (state) balanceCents += Math.round(state.accruedInterest * 100);
+                });
+                balance = balanceCents / 100;
                 var balanceLabel = balance === 0 ? "Settled" : balance > 0
                     ? (account.type === "customer" ? "Customer owes you" : "You owe vendor")
                     : (account.type === "customer" ? "Customer credit" : "Vendor credit");
@@ -1161,20 +1335,72 @@
                     invoiceDescription.textContent = invoice.description;
                     invoiceCard.appendChild(invoiceDescription);
 
-                    var invoicePaid = getInvoicePaidAmount(account, invoice.id);
-                    var invoiceDue = Math.round((invoice.amount - invoicePaid) * 100) / 100;
+                    var rateNote = document.createElement("p");
+                    rateNote.className = "customer-notes";
+                    rateNote.textContent = "Interest: ₹" + invoice.interestRate + " per ₹100 / 30 days";
+                    invoiceCard.appendChild(rateNote);
+
+                    var invoiceState = getInvoiceSettlementState(account, invoice, today);
+                    var invoicePaid = getInvoicePayments(account, invoice.id).filter(function (payment) {
+                        return payment.date <= today;
+                    }).reduce(function (total, payment) {
+                        return total + Math.round(payment.amount * 100);
+                    }, 0) / 100;
                     var invoiceSummary = document.createElement("div");
                     invoiceSummary.className = "invoice-summary";
                     var amountLabel = document.createElement("span");
                     amountLabel.textContent = "Total " + formatRupees(invoice.amount) +
                         " · Paid " + formatRupees(invoicePaid);
                     var dueLabel = document.createElement("strong");
-                    dueLabel.textContent = invoiceDue < 0
-                        ? "Credit " + formatRupees(Math.abs(invoiceDue))
-                        : "Due " + formatRupees(invoiceDue);
+                    dueLabel.textContent = invoiceState.totalDue < 0
+                        ? "Credit " + formatRupees(Math.abs(invoiceState.totalDue))
+                        : "Total due " + formatRupees(invoiceState.totalDue);
                     invoiceSummary.appendChild(amountLabel);
                     invoiceSummary.appendChild(dueLabel);
                     invoiceCard.appendChild(invoiceSummary);
+
+                    var invoiceBalance = document.createElement("div");
+                    invoiceBalance.className = "invoice-balance";
+                    [
+                        ["Principal due", invoiceState.principal],
+                        ["Interest due", invoiceState.interest],
+                        ["Total due", invoiceState.totalDue]
+                    ].forEach(function (item) {
+                        var balanceItem = document.createElement("div");
+                        balanceItem.className = "invoice-balance-item";
+                        var balanceTitle = document.createElement("span");
+                        balanceTitle.textContent = item[0];
+                        var balanceAmount = document.createElement("strong");
+                        balanceAmount.textContent = item[1] < 0
+                            ? "Credit " + formatRupees(Math.abs(item[1]))
+                            : formatRupees(item[1]);
+                        balanceItem.appendChild(balanceTitle);
+                        balanceItem.appendChild(balanceAmount);
+                        invoiceBalance.appendChild(balanceItem);
+                    });
+                    invoiceCard.appendChild(invoiceBalance);
+
+                    var estimateForm = document.createElement("form");
+                    estimateForm.className = "invoice-balance-form";
+                    estimateForm.dataset.estimateInvoice = invoice.id;
+                    var estimateField = document.createElement("div");
+                    var estimateLabel = document.createElement("label");
+                    estimateLabel.textContent = "Calculate balance through";
+                    var estimateDate = document.createElement("input");
+                    estimateDate.type = "date";
+                    estimateDate.name = "throughDate";
+                    estimateDate.value = today;
+                    estimateDate.required = true;
+                    estimateDate.setAttribute("aria-label", "Date to calculate the balance through");
+                    estimateField.appendChild(estimateLabel);
+                    estimateField.appendChild(estimateDate);
+                    estimateForm.appendChild(estimateField);
+                    var estimateButton = document.createElement("button");
+                    estimateButton.type = "submit";
+                    estimateButton.textContent = "Update";
+                    estimateForm.appendChild(estimateButton);
+                    invoiceCard.appendChild(estimateForm);
+                    invoiceCard.dataset.throughDate = today;
 
                     var printButton = document.createElement("button");
                     printButton.className = "invoice-print-button";
@@ -1190,9 +1416,9 @@
                 invoiceForm.className = "account-entry-form";
                 invoiceForm.dataset.invoiceForm = account.id;
 
-                function addInvoiceField(labelText, name, type, placeholder, required) {
+                function addInvoiceField(labelText, name, type, placeholder, required, className) {
                     var field = document.createElement("div");
-                    field.className = "entry-field";
+                    field.className = "entry-field" + (className ? " " + className : "");
                     var label = document.createElement("label");
                     label.textContent = labelText;
                     var input = document.createElement("input");
@@ -1214,15 +1440,17 @@
 
                 var invoiceDescriptionInput = addInvoiceField(
                     account.type === "customer" ? "Sale / product details" : "Purchase / product details",
-                    "description", "text", "Bulk product description", true);
+                    "description", "text", "Bulk product description", true, "entry-description");
                 invoiceDescriptionInput.maxLength = 160;
-                var invoiceAmountInput = addInvoiceField("Invoice total (₹)", "amount", "number", "100000", true);
+                var invoiceAmountInput = addInvoiceField("Invoice total (₹)", "amount", "number", "", true);
                 invoiceAmountInput.min = "0.01";
                 var invoiceDateInput = addInvoiceField("Invoice date", "date", "date", "", true);
-                var initialPaymentInput = addInvoiceField("Paid now (₹)", "initialPayment", "number", "0", false);
+                var initialPaymentInput = addInvoiceField("Paid now (₹)", "initialPayment", "number", "", false);
                 initialPaymentInput.min = "0";
-                var paymentDateInput = addInvoiceField("Payment date", "paymentDate", "date", "", false);
-                paymentDateInput.className = "entry-note";
+                var invoiceRateInput = addInvoiceField("Interest (₹ / ₹100 / 30 days)", "interestRate", "number", "", true);
+                invoiceRateInput.min = "0";
+                invoiceRateInput.value = "2";
+                invoiceRateInput.step = "0.01";
 
                 var createInvoiceButton = document.createElement("button");
                 createInvoiceButton.type = "submit";
@@ -1248,8 +1476,9 @@
                 account.invoices.forEach(function (invoice) {
                     var option = document.createElement("option");
                     option.value = invoice.id;
+                    var currentInvoiceState = getInvoiceSettlementState(account, invoice, today);
                     option.textContent = invoice.number + " · due " +
-                        formatRupees(Math.max(0, invoice.amount - getInvoicePaidAmount(account, invoice.id)));
+                        formatRupees(Math.max(0, currentInvoiceState.totalDue));
                     paymentInvoiceSelect.appendChild(option);
                 });
                 paymentInvoiceLabel.htmlFor = account.id + "-payment-invoice";
@@ -1258,31 +1487,52 @@
                 paymentInvoiceField.appendChild(paymentInvoiceSelect);
                 paymentForm.appendChild(paymentInvoiceField);
 
+                var paymentAmountField = document.createElement("div");
+                paymentAmountField.className = "entry-field";
+                var paymentAmountLabel = document.createElement("label");
+                paymentAmountLabel.textContent = "Payment amount (₹)";
                 var paymentAmountInput = document.createElement("input");
                 paymentAmountInput.name = "amount";
                 paymentAmountInput.type = "number";
                 paymentAmountInput.min = "0.01";
                 paymentAmountInput.step = "0.01";
-                paymentAmountInput.placeholder = "Payment (₹)";
                 paymentAmountInput.setAttribute("aria-label", "Payment amount in rupees");
                 paymentAmountInput.required = true;
-                paymentForm.appendChild(paymentAmountInput);
+                paymentAmountLabel.htmlFor = account.id + "-payment-amount";
+                paymentAmountInput.id = paymentAmountLabel.htmlFor;
+                paymentAmountField.appendChild(paymentAmountLabel);
+                paymentAmountField.appendChild(paymentAmountInput);
+                paymentForm.appendChild(paymentAmountField);
 
+                var paymentDateField = document.createElement("div");
+                paymentDateField.className = "entry-field";
+                var paymentDateLabel = document.createElement("label");
+                paymentDateLabel.textContent = "Payment date";
                 var paymentDateInput = document.createElement("input");
                 paymentDateInput.name = "date";
                 paymentDateInput.type = "date";
                 paymentDateInput.setAttribute("aria-label", "Payment date");
                 paymentDateInput.required = true;
-                paymentForm.appendChild(paymentDateInput);
+                paymentDateLabel.htmlFor = account.id + "-payment-date";
+                paymentDateInput.id = paymentDateLabel.htmlFor;
+                paymentDateField.appendChild(paymentDateLabel);
+                paymentDateField.appendChild(paymentDateInput);
+                paymentForm.appendChild(paymentDateField);
 
+                var paymentNoteField = document.createElement("div");
+                paymentNoteField.className = "entry-field entry-note";
+                var paymentNoteLabel = document.createElement("label");
+                paymentNoteLabel.textContent = "Payment note (optional)";
                 var paymentNoteInput = document.createElement("input");
                 paymentNoteInput.name = "note";
                 paymentNoteInput.type = "text";
                 paymentNoteInput.maxLength = 120;
-                paymentNoteInput.placeholder = "Payment note (optional)";
-                paymentNoteInput.className = "entry-note";
                 paymentNoteInput.setAttribute("aria-label", "Payment note, optional");
-                paymentForm.appendChild(paymentNoteInput);
+                paymentNoteLabel.htmlFor = account.id + "-payment-note";
+                paymentNoteInput.id = paymentNoteLabel.htmlFor;
+                paymentNoteField.appendChild(paymentNoteLabel);
+                paymentNoteField.appendChild(paymentNoteInput);
+                paymentForm.appendChild(paymentNoteField);
 
                 var addPaymentButton = document.createElement("button");
                 addPaymentButton.type = "submit";
@@ -1343,6 +1593,9 @@
                 accounts = parsedAccounts.map(normalizeAccount);
             } else {
                 var previousAccounts = window.localStorage.getItem(previousAccountStorageKey);
+                if (previousAccounts === null) {
+                    previousAccounts = window.localStorage.getItem(olderAccountStorageKey);
+                }
                 var legacyCustomers = window.localStorage.getItem(legacyCustomerStorageKey);
                 if (previousAccounts !== null) {
                     var parsedPreviousAccounts = JSON.parse(previousAccounts);
@@ -1395,6 +1648,45 @@
         }
 
         customerList.addEventListener("submit", function (event) {
+            var estimateForm = event.target.closest("form[data-estimate-invoice]");
+            if (estimateForm) {
+                event.preventDefault();
+                var estimateAccount = accounts.find(function (record) {
+                    return record.invoices.some(function (invoice) {
+                        return invoice.id === estimateForm.dataset.estimateInvoice;
+                    });
+                });
+                var estimateInvoice = estimateAccount && estimateAccount.invoices.find(function (invoice) {
+                    return invoice.id === estimateForm.dataset.estimateInvoice;
+                });
+                var throughDate = estimateForm.querySelector('[name="throughDate"]').value;
+                if (!estimateInvoice || !throughDate) {
+                    showBookMessage("Choose a date and a valid invoice to estimate.", true);
+                    return;
+                }
+                if (throughDate < estimateInvoice.date) {
+                    showBookMessage("The balance date cannot be before the invoice date.", true);
+                    return;
+                }
+
+                var estimatedState = getInvoiceSettlementState(estimateAccount, estimateInvoice, throughDate);
+                var invoiceCard = estimateForm.closest(".invoice-card");
+                var balanceAmounts = invoiceCard.querySelectorAll(".invoice-balance-item strong");
+                balanceAmounts[0].textContent = formatRupees(estimatedState.principal);
+                balanceAmounts[1].textContent = formatRupees(estimatedState.interest);
+                balanceAmounts[2].textContent = estimatedState.totalDue < 0
+                    ? "Credit " + formatRupees(Math.abs(estimatedState.totalDue))
+                    : formatRupees(estimatedState.totalDue);
+                invoiceCard.dataset.throughDate = throughDate;
+                invoiceCard.querySelector(".invoice-summary strong").textContent =
+                    estimatedState.totalDue < 0
+                        ? "Credit " + formatRupees(Math.abs(estimatedState.totalDue))
+                        : "Total due " + formatRupees(estimatedState.totalDue);
+                showBookMessage("Balance updated through " + throughDate + ".", false);
+                appLogger.info("Invoice balance estimate updated.");
+                return;
+            }
+
             var invoiceForm = event.target.closest("form[data-invoice-form]");
             var paymentForm = event.target.closest("form[data-payment-form]");
             var form = invoiceForm || paymentForm;
@@ -1416,10 +1708,11 @@
                 var amount = Number(form.querySelector('[name="amount"]').value);
                 var invoiceDate = form.querySelector('[name="date"]').value;
                 var initialPayment = Number(form.querySelector('[name="initialPayment"]').value || 0);
-                var initialPaymentDate = form.querySelector('[name="paymentDate"]').value || invoiceDate;
+                var interestRate = Number(form.querySelector('[name="interestRate"]').value);
                 if (!description || !Number.isFinite(amount) || amount <= 0 ||
-                        !Number.isFinite(initialPayment) || initialPayment < 0 || !invoiceDate) {
-                    showBookMessage("Enter an invoice description, a positive total, and the invoice date. Initial payment cannot be negative.", true);
+                        !Number.isFinite(initialPayment) || initialPayment < 0 ||
+                        !Number.isFinite(interestRate) || interestRate < 0 || !invoiceDate) {
+                    showBookMessage("Enter the description, total, invoice date, and a non-negative interest rate. Initial payment cannot be negative.", true);
                     return;
                 }
 
@@ -1429,7 +1722,8 @@
                     number: "VIH-" + Date.now().toString(),
                     description: description,
                     amount: Math.round(amount * 100) / 100,
-                    date: invoiceDate
+                    date: invoiceDate,
+                    interestRate: interestRate
                 };
                 transactionsToAdd = [{
                     id: invoiceId + "-charge",
@@ -1444,7 +1738,7 @@
                         id: invoiceId + "-initial-payment",
                         kind: "payment",
                         amount: Math.round(initialPayment * 100) / 100,
-                        date: initialPaymentDate,
+                        date: invoiceDate,
                         note: "Payment at sale",
                         invoiceId: invoiceId
                     });
@@ -1461,6 +1755,13 @@
                     return record.id === paymentInvoiceId;
                 })) {
                     showBookMessage("Choose a valid invoice for this payment.", true);
+                    return;
+                }
+                var linkedInvoice = paymentInvoiceId ? account.invoices.find(function (record) {
+                    return record.id === paymentInvoiceId;
+                }) : null;
+                if (linkedInvoice && paymentDate < linkedInvoice.date) {
+                    showBookMessage("A payment date cannot be before its invoice date.", true);
                     return;
                 }
                 transactionsToAdd = [{
@@ -1501,13 +1802,13 @@
             return element;
         }
 
-        function renderPrintableInvoice(account, invoice) {
+        function renderPrintableInvoice(account, invoice, throughDate) {
             invoicePrintSheet.textContent = "";
             appendPrintText(invoicePrintSheet, "h1", "VIHAN Calculator");
-            appendPrintText(invoicePrintSheet, "p",
-                account.type === "customer" ? "SALES INVOICE" : "PURCHASE INVOICE");
+            appendPrintText(invoicePrintSheet, "p", "INVOICE");
             appendPrintText(invoicePrintSheet, "p", "Invoice number: " + invoice.number);
             appendPrintText(invoicePrintSheet, "p", "Invoice date: " + invoice.date);
+            appendPrintText(invoicePrintSheet, "p", "Balance calculated through: " + throughDate);
 
             appendPrintText(invoicePrintSheet, "h2",
                 account.type === "customer" ? "Customer" : "Vendor");
@@ -1518,7 +1819,7 @@
             var itemsTable = document.createElement("table");
             var itemsHead = document.createElement("thead");
             var itemsHeader = document.createElement("tr");
-            ["Description", "Amount"].forEach(function (heading) {
+            ["Product / service", "Invoice amount"].forEach(function (heading) {
                 appendPrintText(itemsHeader, "th", heading);
             });
             itemsHead.appendChild(itemsHeader);
@@ -1531,7 +1832,12 @@
             itemsTable.appendChild(itemsBody);
             invoicePrintSheet.appendChild(itemsTable);
 
-            var payments = getInvoicePayments(account, invoice.id);
+            appendPrintText(invoicePrintSheet, "p",
+                "Interest: ₹" + invoice.interestRate + " per ₹100 for each 30-day period (simple interest on outstanding principal).");
+
+            var payments = getInvoicePayments(account, invoice.id).filter(function (payment) {
+                return payment.date <= throughDate;
+            });
             appendPrintText(invoicePrintSheet, "h2", "Payment history");
             if (payments.length) {
                 var paymentTable = document.createElement("table");
@@ -1556,16 +1862,21 @@
                 appendPrintText(invoicePrintSheet, "p", "No payments recorded yet.");
             }
 
-            var paid = getInvoicePaidAmount(account, invoice.id);
-            var due = Math.round((invoice.amount - paid) * 100) / 100;
+            var state = getInvoiceSettlementState(account, invoice, throughDate);
+            var totalPaid = payments.reduce(function (total, payment) {
+                return total + Math.round(payment.amount * 100);
+            }, 0) / 100;
             var total = document.createElement("div");
             total.className = "print-total";
             appendPrintText(total, "p", "Invoice total: " + formatRupees(invoice.amount));
-            appendPrintText(total, "p", "Total paid: " + formatRupees(paid));
-            appendPrintText(total, "p", due < 0
-                ? "Credit balance: " + formatRupees(Math.abs(due))
-                : "Balance due: " + formatRupees(due));
+            appendPrintText(total, "p", "Total payments received: " + formatRupees(totalPaid));
+            appendPrintText(total, "p", "Principal remaining: " + formatRupees(state.principal));
+            appendPrintText(total, "p", "Interest outstanding: " + formatRupees(state.interest));
+            appendPrintText(total, "p", state.totalDue < 0
+                ? "Credit balance: " + formatRupees(Math.abs(state.totalDue))
+                : "Total balance due: " + formatRupees(state.totalDue), "print-grand-total");
             invoicePrintSheet.appendChild(total);
+            appendPrintText(invoicePrintSheet, "p", "Thank you for your business.");
             appendPrintText(invoicePrintSheet, "p", "Generated from VIHAN Calculator Katha Book.");
         }
 
@@ -1584,7 +1895,9 @@
                 var printInvoice = printAccount.invoices.find(function (invoice) {
                     return invoice.id === printButton.dataset.printInvoice;
                 });
-                renderPrintableInvoice(printAccount, printInvoice);
+                var printCard = printButton.closest(".invoice-card");
+                var printThroughDate = printCard.dataset.throughDate || localToday();
+                renderPrintableInvoice(printAccount, printInvoice, printThroughDate);
                 invoicePrintSheet.hidden = false;
                 window.onafterprint = function () {
                     invoicePrintSheet.hidden = true;
