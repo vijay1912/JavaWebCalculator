@@ -5,11 +5,12 @@ metadata:
   labels:
     app: javawebcalculator
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app: javawebcalculator
   ports:
     - name: http
-      port: 80
-      targetPort: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080
       protocol: TCP
