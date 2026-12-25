@@ -164,7 +164,7 @@ kubectl rollout status deployment/javawebcalculator
 
 Maven verifies the project; Docker also builds the WAR as part of the image
 build, so a pre-existing `target/` directory is not required. The image tag must
-match `image:` in `k8s/deployment.yaml`. Restarting the deployment makes an
+match `image:` in `k8s/deployment.yml`. Restarting the deployment makes an
 existing deployment use the rebuilt image.
 
 ## 8. Open the calculator
@@ -172,7 +172,7 @@ existing deployment use the rebuilt image.
 Start port forwarding:
 
 ```sh
-kubectl port-forward service/javawebcalculator 8080:80
+kubectl port-forward service/javawebcalculator 8080:8080
 ```
 
 Leave that terminal running and open <http://localhost:8080> in a browser. Stop

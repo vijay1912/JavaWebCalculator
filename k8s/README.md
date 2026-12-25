@@ -16,14 +16,14 @@ kubectl rollout status deployment/javawebcalculator
 kubectl get service javawebcalculator
 ```
 
-The Service is internal to the cluster (`ClusterIP`). To access it locally, forward
-port 8080:
+The Service uses `NodePort` 30080 and serves port 8080. To access it locally,
+forward port 8080:
 
 ```sh
-kubectl port-forward service/javawebcalculator 8080:80
+kubectl port-forward service/javawebcalculator 8080:8080
 ```
 
-Open `http://localhost:8080`. Configure an Ingress separately if the application
-needs a public endpoint.
+Open `http://localhost:8080`. The application is also reachable on port 30080
+of a Kubernetes node.
 
 For detailed Docker Desktop and WSL setup instructions, see [`wsl.md`](../wsl.md).
